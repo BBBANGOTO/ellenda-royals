@@ -5,7 +5,8 @@
 body{font-family:Arial;background:#111;color:#fff;margin:0;padding:16px}
 h1{color:gold;text-align:center}input,button{width:100%;padding:13px;margin:6px 0;border-radius:8px;border:0;font-size:16px;box-sizing:border-box}
 button{background:gold;font-weight:bold}.card{background:#222;padding:14px;border-radius:12px;margin:10px 0}
-.small{color:#ccc;font-size:14px}
+.small{color:#ccc;font-size:14px}.red{background:#c0392b;color:#fff}.blue{background:#2471a3;color:#fff}.grey{background:#555;color:#fff}
+.badge{background:red;color:#fff;padding:3px 8px;border-radius:20px;font-size:13px}
 </style></head><body>
 <h1>👑 ELLENDA ROYALS</h1>
 <div id="loginBox">
@@ -15,20 +16,48 @@ button{background:gold;font-weight:bold}.card{background:#222;padding:14px;borde
 </div>
 <div id="appBox" style="display:none">
 <p id="whoText"></p><h3 id="totalText"></h3>
+<button class="blue" onclick="dailyReport()">📈 DAILY REPORT BY STAFF</button>
+<div id="reportBox"></div>
 <input id="custName" placeholder="Customer name">
 <input id="custPhone" placeholder="Phone number">
 <button onclick="addCustomer()">ADD CUSTOMER</button>
 <input id="searchBox" placeholder="Search customer" oninput="showList()">
 <div id="custList"></div>
-<button onclick="backupData()">BACKUP DATA</button>
+<button onclick="backupData()">⬇ BACKUP DATA</button>
+<label>⬆ IMPORT BACKUP<input type="file" accept=".json" onchange="importData(event)"></label>
 </div>
 <script>
 let staff="",data=JSON.parse(localStorage.getItem("ellenda")||"[]");
 const el=id=>document.getElementById(id);
+data.forEach(c=>{c.loan=c.loan||0;c.txns=c.txns||[];c.history=c.history||[]});
 function saveData(){localStorage.setItem("ellenda",JSON.stringify(data));showList()}
-function doLogin(){if(el("pinCode").value!=="1234"){alert("Wrong PIN");return}staff=el("staffName").value||"ELLENDA";el("loginBox").style.display="none";el("appBox").style.display="block";el("whoText").textContent="Staff: "+staff;showList()}
-function addCustomer(){let n=el("custName").value.trim();if(!n)return alert("Enter name");data.push({id:"ERV-"+String(data.length+1).padStart(3,"0"),name:n,phone:el("custPhone").value,bal:0,history:[]});el("custName").value="";el("custPhone").value="";saveData()}
-function transact(i,type){let a=Number(prompt(type+" amount GH₵"));if(!a)return;if(type==="Withdraw")a=-a;data[i].bal+=a;data[i].history.push(new Date().toLocaleString()+" "+type+" GH₵"+Math.abs(a)+" by "+staff);saveData()}
-function showList(){let q=el("searchBox").value.toLowerCase(),t=0;el("custList").innerHTML="";data.forEach((c,i)=>{t+=c.bal;if(!c.name.toLowerCase().includes(q))return;el("custList").innerHTML+=`<div class="card"><b>${c.id} - ${c.name}</b><br><span class="small">${c.phone}</span><h3>GH₵ ${c.bal.toFixed(2)}</h3><button onclick="transact(${i},'Deposit')">DEPOSIT</button><button onclick="transact(${i},'Withdraw')">WITHDRAW</button><div class="small">${c.history.slice(-3).join("<br>")}</div></div>`});el("totalText").textContent="Total: GH₵ "+t.toFixed(2)+" | Customers: "+data.length}
+function doLogin(){if(el("pinCode").value!=="1234"){alert("Wrong PIN");return}staff=(el("staffName").value||"ELLENDA").toUpperCase();el("loginBox").style.display="none";el("appBox").style.display="block";el("whoText").textContent="Staff: "+staff;showList()}
+function addCustomer(){let n=el("custName").value.trim();if(!n)return alert("Enter name");data.push({id:"ERV-"+String(data.length+1).padStart(3,"0"),name:n,phone:el("custPhone").value,bal:0,loan:0,history:[],txns:[]});el("custName").value="";el("custPhone").value="";saveData()}
+function record(c,type,amt){c.txns.push({date:new Date().toDateString(),type:type,amt:amt,staff:staff});c.history.push(new Date().toLocaleString()+" "+type+" GH₵"+amt+" by "+staff)}
+function transact(i,type){let a=Number(prompt(type+" amount GH₵"));if(!a||a<0)return;let c=data[i];
+if(type==="Deposit")c.bal+=a;
+if(type==="Withdraw"){if(a>c.bal&&!confirm("More than balance. Continue?"))return;c.bal-=a}
+if(type==="Loan")c.loan+=a;
+if(type==="Repay"){if(a>c.loan)a=c.loan;c.loan-=a}
+record(c,type,a);saveData()}
+function editCust(i){let n=prompt("Customer name",data[i].name);if(n)data[i].name=n;let p=prompt("Phone",data[i].phone);if(p!==null)data[i].phone=p;saveData()}
+function deleteCust(i){if(confirm("Delete "+data[i].name+"?")){data.splice(i,1);saveData()}}
+function dailyReport(){let today=new Date().toDateString(),r={};
+data.forEach(c=>c.txns.forEach(t=>{if(t.date!==today)return;r[t.staff]=r[t.staff]||{Deposit:0,Withdraw:0,Loan:0,Repay:0};r[t.staff][t.type]+=t.amt}));
+let h="<div class='card'><b>Today: "+today+"</b><br>";
+for(let s in r)h+=`<br><b>${s}</b><br>Deposits GH₵${r[s].Deposit.toFixed(2)}<br>Withdrawals GH₵${r[s].Withdraw.toFixed(2)}<br>Loans GH₵${r[s].Loan.toFixed(2)}<br>Repaid GH₵${r[s].Repay.toFixed(2)}<br>`;
+el("reportBox").innerHTML=h+(Object.keys(r).length?"":"<br>No transactions today")+"</div>"}
+function showList(){let q=el("searchBox").value.toLowerCase(),t=0,loans=0;el("custList").innerHTML="";
+data.forEach((c,i)=>{t+=c.bal;loans+=c.loan;if(!c.name.toLowerCase().includes(q))return;
+el("custList").innerHTML+=`<div class="card"><b>${c.id} - ${c.name}</b> ${c.loan>0?'<span class="badge">LOAN GH₵'+c.loan.toFixed(2)+'</span>':''}<br><span class="small">${c.phone}</span><h3>GH₵ ${c.bal.toFixed(2)}</h3>
+<button onclick="transact(${i},'Deposit')">DEPOSIT</button>
+<button onclick="transact(${i},'Withdraw')">WITHDRAW</button>
+<button class="blue" onclick="transact(${i},'Loan')">GIVE LOAN</button>
+<button class="blue" onclick="transact(${i},'Repay')">REPAY LOAN</button>
+<button class="grey" onclick="editCust(${i})">EDIT</button>
+<button class="red" onclick="deleteCust(${i})">DELETE</button>
+<div class="small">${c.history.slice(-3).join("<br>")}</div></div>`});
+el("totalText").textContent="Total: GH₵ "+t.toFixed(2)+" | Loans: GH₵ "+loans.toFixed(2)+" | Customers: "+data.length}
 function backupData(){let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:"application/json"}));a.download="ellenda-backup.json";a.click()}
+function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{data=JSON.parse(r.result);saveData();alert("Backup imported")}catch(x){alert("Wrong backup file")}};r.readAsText(f)}
 </script></body></html>
