@@ -9,7 +9,7 @@ h1{color:gold;text-align:center}input,button{width:100%;padding:13px;margin:6px 
 button{background:gold;font-weight:bold}.card{background:#222;padding:14px;border-radius:12px;margin:10px 0}
 .small{color:#ccc;font-size:14px}.red{background:#c0392b;color:#fff}.blue{background:#2471a3;color:#fff}.grey{background:#555;color:#fff}.green{background:#1e8449;color:#fff}
 .badge{background:red;color:#fff;padding:3px 8px;border-radius:20px;font-size:13px}
-.head{background:#333;color:#fff;text-align:left}
+.head{background:#333;color:#fff;text-align:left}summary{padding:10px;font-weight:bold;color:gold}
 @media print{body{background:#fff;color:#000}button,input,#loginBox,#appBox{display:none!important}#printArea{display:block!important;color:#000}}
 #printArea{display:none}
 </style></head><body>
@@ -25,13 +25,15 @@ button{background:gold;font-weight:bold}.card{background:#222;padding:14px;borde
 <p id="whoText"></p><p id="cloudText" class="small">☁ Cloud: connecting...</p><h3 id="totalText"></h3>
 <button class="blue" onclick="dailyReport()">📈 DAILY REPORT BY STAFF</button>
 <button class="blue" onclick="monthlyReport()">📅 MONTHLY REPORT</button>
+<button class="green" onclick="susuList()">🎯 TODAY'S SUSU LIST</button>
+<button class="red" onclick="overdueList()">⚠ OVERDUE LOANS</button>
 <div id="reportBox"></div>
 <button class="grey" onclick="changePin()">🔐 CHANGE MY PIN</button>
 <button class="grey" onclick="addStaff()">👥 ADD STAFF + PIN</button>
 <input id="custName" placeholder="Customer name">
 <input id="custPhone" placeholder="Phone e.g. 0241234567">
 <button onclick="addCustomer()">ADD CUSTOMER</button>
-<input id="searchBox" placeholder="Search customer" oninput="showList()">
+<input id="searchBox" placeholder="Search name, phone or ID" oninput="showList()">
 <p class="small">👆 Tap a customer to open their buttons</p>
 <div id="custList"></div>
 <button onclick="backupData()">⬇ BACKUP DATA</button>
@@ -52,7 +54,7 @@ c.phone=String(c.phone||"");c.bal=Number(c.bal)||0;c.loan=Number(c.loan)||0;c.su
 if(!Array.isArray(c.history))c.history=[];if(!Array.isArray(c.txns))c.txns=[]})}
 clean();
 function cloudSave(){if(!cloudRef)return;clearTimeout(cloudTimer);
-cloudTimer=setTimeout(function(){let payload=JSON.stringify({data:data,pins:pins});
+cloudTimer=setTimeout(function(){let payload=JSON.stringify({data:data,[STRIPPED]
 if(payload===lastCloud)return;lastCloud=payload;
 cloudRef.set({payload:payload,updated:Date.now()}).then(function(){
 el("cloudText").textContent="☁ Cloud: saved ✅"}).catch(function(e){
@@ -99,6 +101,17 @@ function setSusu(i){let a=Number(prompt("Daily susu target GH₵",data[i].susu||
 if(a>=0){data[i].susu=a;saveData()}}
 function paidToday(c){let today=new Date().toDateString(),s=0;
 c.txns.forEach(t=>{if(t.date===today&&t.type==="Deposit")s+=Number(t.amt)||0});return s}
+function susuList(){let h="<div class='card'><b>🎯 Susu Today: "+new Date().toDateString()+"</b><br>",found=false;
+data.forEach(c=>{if(c.susu<=0)return;found=true;let p=paidToday(c);
+h+="<br>"+(p>=c.susu?"✅ ":"❌ ")+"<b>"+c.name+"</b> paid GH₵"+p.toFixed(2)+" / GH₵"+c.susu.toFixed(2)+(p<c.susu?" (left GH₵"+(c.susu-p).toFixed(2)+")":"")});
+if(!found)h+="<br>No susu targets set yet. Tap a customer, then SET SUSU TARGET.";
+el("reportBox").innerHTML=h+"</div>"}
+function overdueList(){let h="<div class='card'><b>⚠ Loans</b><br>",found=false,now=new Date();
+data.forEach(c=>{if(c.loan<=0)return;found=true;
+let od=c.loanDue&&new Date(c.loanDue)<now;
+h+="<br>"+(od?"🔴 OVERDUE ":"🟡 ")+"<b>"+c.name+"</b> GH₵"+c.loan.toFixed(2)+(c.loanDue?" due "+c.loanDue:"")+"<br><span class='small'>"+c.phone+"</span>"});
+if(!found)h+="<br>No loans. 🎉";
+el("reportBox").innerHTML=h+"</div>"}
 function receiptText(c){let last=c.history[c.history.length-1]||"No transaction yet";
 return "👑 ELLENDA ROYALS RECEIPT\n"+c.id+" - "+c.name+"\n"+last+
 "\nBalance: GH₵"+c.bal.toFixed(2)+"\nLoan due: GH₵"+c.loan.toFixed(2)+
@@ -122,7 +135,8 @@ el("reportBox").innerHTML=h}
 function dailyReport(){report(false)}
 function monthlyReport(){report(true)}
 function showList(){clean();let q=el("searchBox").value.toLowerCase(),t=0,loans=0,html="";
-data.forEach((c,i)=>{t+=c.bal;loans+=c.loan;if(!c.name.toLowerCase().includes(q))return;
+data.forEach((c,i)=>{t+=c.bal;loans+=c.loan;
+if(q&&!(c.name.toLowerCase().includes(q)||c.phone.includes(q)||c.id.toLowerCase().includes(q)))return;
 let overdue=c.loan>0&&c.loanDue&&new Date(c.loanDue)<new Date(),paid=paidToday(c);
 let susuLine=c.susu>0?"<br>Susu: GH₵"+c.susu.toFixed(2)+"/day | Paid today: GH₵"+paid.toFixed(2)+(paid>=c.susu?" ✅":" ❌"):"";
 html+='<div class="card"><button class="head" onclick="toggleCust('+i+')">'
@@ -140,7 +154,9 @@ html+='<span class="small">'+c.phone+(c.loanDue?"<br>Loan due: "+c.loanDue:"")+s
 +'<button class="grey" onclick="printReceipt('+i+')">🖨 PRINT RECEIPT</button>'
 +'<button class="grey" onclick="editCust('+i+')">EDIT</button>'
 +'<button class="red" onclick="deleteCust('+i+')">DELETE</button>'
-+'<div class="small">'+c.history.slice(-3).join("<br>")+"</div>"}
++'<details><summary>📜 Full history ('+c.history.length+')</summary><div class="small">'
++(c.history.length?c.history.slice().reverse().join("<br><br>"):"No transactions yet")
++"</div></details>"}
 html+="</div>"});
 el("custList").innerHTML=html;
 el("totalText").textContent="Total: GH₵ "+t.toFixed(2)+" | Loans: GH₵ "+loans.toFixed(2)+" | Customers: "+data.length}
