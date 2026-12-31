@@ -1,123 +1,178 @@
 <!DOCTYPE html>
 <html><head><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ellenda Royals</title>
+<meta name="theme-color" content="#1756d6">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ellenda">
+<title>Ellenda Royals Ventures</title>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
-body{font-family:Arial;background:#111;color:#fff;margin:0;padding:16px}
-h1{color:gold;text-align:center}
-input,button{width:100%;padding:13px;margin:6px 0;border-radius:8px;border:0;font-size:16px;box-sizing:border-box}
-button{background:gold;font-weight:bold}
-.card{background:#222;padding:14px;border-radius:12px;margin:10px 0}
-.small{color:#ccc;font-size:14px}
-.red{background:#c0392b;color:#fff}.blue{background:#2471a3;color:#fff}
-.grey{background:#555;color:#fff}.green{background:#1e8449;color:#fff}
-.head{background:#333;color:#fff;text-align:left}
-summary{padding:10px;font-weight:bold;color:gold}
+*{box-sizing:border-box}body{font-family:Arial;background:#f4f7ff;color:#111;margin:0;padding:18px}
+.logo{width:92px;height:92px;border-radius:50%;background:#1756d6;color:#f5c542;margin:18px auto 10px;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:bold;border:4px solid #f5c542}
+h1{text-align:center;color:#1756d6;margin:4px;font-size:25px}
+.sub{text-align:center;color:#555;margin-bottom:22px}
+.card{background:#fff;padding:18px;border-radius:18px;margin:12px 0;box-shadow:0 3px 14px #0002}
+input,button{width:100%;padding:15px;margin:7px 0;border-radius:12px;font-size:16px}
+input{border:1px solid #ccd6ee;background:#fff}
+button{border:0;background:#1756d6;color:#fff;font-weight:bold}
+.green{background:#16a34a}.red{background:#dc2626}.grey{background:#eef2ff;color:#1756d6}
+.gold{background:#f5c542;color:#111}.small{color:#666;font-size:14px}
+.head{background:#fff;color:#111;text-align:left;border:1px solid #e3e9fb}
+summary{padding:10px;font-weight:bold;color:#1756d6}
+.row{display:flex;gap:8px}.row button{flex:1}
+img.photo{width:74px;height:74px;border-radius:50%;object-fit:cover}
 </style></head><body>
-<h1>ELLENDA ROYALS</h1>
-<div id="loginBox">
-<input id="staffName" placeholder="Staff name">
-<input id="pinCode" type="password" placeholder="PIN">
-<button onclick="doLogin()">LOGIN</button>
-<p class="small">First login: ELLENDA / 1234</p>
+<div class="logo">EV</div>
+<h1>ELLENDA ROYALS VENTURES</h1>
+<div class="sub">Susu &bull; Loans &bull; Savings</div>
+
+<div id="loginBox" class="card">
+<b>Staff Login</b>
+<input id="pinCode" type="password" inputmode="numeric" placeholder="Enter PIN">
+<button onclick="doLogin()">Login</button>
+<button class="grey" onclick="fingerLogin()">Use Fingerprint</button>
+<button class="grey" onclick="installApp()">Install App</button>
+<button class="grey" onclick="checkBalance()">Customer? Check Balance</button>
+<p class="small">First PIN: 1234</p>
 </div>
+
 <div id="appBox" style="display:none">
-<p id="whoText"></p><p id="cloudText" class="small">Cloud: connecting...</p>
-<h3 id="totalText"></h3>
-<button class="blue" onclick="report(0)">DAILY REPORT</button>
-<button class="blue" onclick="report(1)">MONTHLY REPORT</button>
-<button class="green" onclick="susuList()">SUSU LIST TODAY</button>
-<button class="red" onclick="overdueList()">OVERDUE LOANS</button>
+<div class="card"><b id="whoText"></b><div id="cloudText" class="small">Cloud: connecting...</div>
+<h3 id="totalText"></h3></div>
+<div class="row"><button onclick="report(0)">Daily Report</button><button onclick="report(1)">Monthly</button></div>
+<div class="row"><button class="green" onclick="susuList()">Susu Today</button><button class="red" onclick="overdueList()">Overdue Loans</button></div>
+<div class="row"><button class="grey" onclick="cashClosing()">Cash Closing</button><button class="grey" onclick="exportCSV()">Export Excel</button></div>
+<div class="row"><button class="grey" onclick="addExpense()">Add Expense</button><button class="grey" onclick="shareReport()">Share Report</button></div>
+<div class="row"><button class="grey" onclick="registerFinger()">Set Fingerprint</button><button class="grey" onclick="installApp()">Install App</button></div>
 <div id="reportBox"></div>
-<button class="grey" onclick="changePin()">CHANGE MY PIN</button>
-<button class="grey" onclick="addStaff()">ADD STAFF</button>
+<div class="card"><b>New Customer</b>
 <input id="custName" placeholder="Customer name">
 <input id="custPhone" placeholder="Phone">
-<button onclick="addCustomer()">ADD CUSTOMER</button>
+<button class="gold" onclick="addCustomer()">Add Customer</button></div>
 <input id="searchBox" placeholder="Search name, phone or ID" oninput="showList()">
 <div id="custList"></div>
-<button onclick="backupData()">BACKUP DATA</button>
-<label>IMPORT BACKUP<input type="file" onchange="importData(event)"></label>
-</div>
+<div class="card">
+<button class="grey" onclick="changePin()">Change My PIN</button>
+<button class="grey" onclick="addStaff()">Add Staff</button>
+<button class="grey" onclick="backupData()">Backup Data</button>
+<label class="small">Import backup<input type="file" onchange="importData(event)"></label>
+</div></div>
+
 <script>
 var cfg={apiKey:"AIzaSyCwUF-4xCA9heRdOvtstA6-TH_Jn7_pPQA",authDomain:"benelizzy-ee184.firebaseapp.com",projectId:"benelizzy-ee184",storageBucket:"benelizzy-ee184.firebasestorage.app",messagingSenderId:"128292577054",appId:"1:128292577054:web:0ea11613cca1707978f30f"};
-var cloudRef=null,lastCloud="",timer=null,openIndex=-1,staff="";
+var cloudRef=null,lastCloud="",timer=null,openIndex=-1,staff="",installPrompt=null;
+window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();installPrompt=e});
 try{firebase.initializeApp(cfg);cloudRef=firebase.firestore().collection("ellenda").doc("data")}catch(e){}
-var data=[];try{data=JSON.parse(localStorage.getItem("ellenda")||"[]")}catch(e){}
-if(!Array.isArray(data))data=[];
+var data=[],expenses=[];
+try{data=JSON.parse(localStorage.getItem("ellenda")||"[]")}catch(e){}
+try{expenses=JSON.parse(localStorage.getItem("ellendaExp")||"[]")}catch(e){}
+if(!Array.isArray(data))data=[];if(!Array.isArray(expenses))expenses=[];
 var pins={ELLENDA:"1234"};
 try{pins=JSON.parse(localStorage.getItem("ellendaPins")||'{"ELLENDA":"1234"}')}catch(e){}
 function el(id){return document.getElementById(id)}
-function clean(){data.forEach(function(c){c.id=c.id||"ERV-000000";c.name=String(c.name||"No name");c.phone=String(c.phone||"");c.bal=Number(c.bal)||0;c.loan=Number(c.loan)||0;c.susu=Number(c.susu)||0;if(!Array.isArray(c.history))c.history=[];if(!Array.isArray(c.txns))c.txns=[]})}
+function clean(){data.forEach(function(c){c.id=c.id||"ERV-000000";c.name=String(c.name||"No name");c.phone=String(c.phone||"");c.bal=Number(c.bal)||0;c.loan=Number(c.loan)||0;c.susu=Number(c.susu)||0;c.goal=Number(c.goal)||0;if(!Array.isArray(c.history))c.history=[];if(!Array.isArray(c.txns))c.txns=[]})}
 clean();
 function cloudSave(){if(!cloudRef)return;clearTimeout(timer);timer=setTimeout(function(){
-var p=JSON.stringify({data:data,pins:pins});if(p===lastCloud)return;lastCloud=p;
+var p=JSON.stringify({data:data,pins:pins,expenses:expenses});lastCloud=p;
 cloudRef.set({payload:p,updated:Date.now()}).then(function(){el("cloudText").textContent="Cloud: saved OK"}).catch(function(e){el("cloudText").textContent="Cloud error: "+e.message})},800)}
 function cloudListen(){if(!cloudRef)return;cloudRef.onSnapshot(function(s){
-if(!s.exists){cloudSave();return}
-var p=s.data().payload||"";
-if(p&&p!==lastCloud){try{var o=JSON.parse(p);if(Array.isArray(o.data)&&o.data.length>=data.length)data=o.data;if(o.pins)pins=o.pins;lastCloud=p;clean();showList()}catch(e){}}
+if(!s.exists){cloudSave();return}var p=s.data().payload||"";
+if(p&&p!==lastCloud){try{var o=JSON.parse(p);if(Array.isArray(o.data)&&o.data.length>=data.length)data=o.data;if(o.pins)pins=o.pins;if(Array.isArray(o.expenses))expenses=o.expenses;lastCloud=p;clean();showList()}catch(e){}}
 el("cloudText").textContent="Cloud: connected OK"},function(e){el("cloudText").textContent="Cloud error: "+e.message})}
-function saveData(){clean();localStorage.setItem("ellenda",JSON.stringify(data));localStorage.setItem("ellendaPins",JSON.stringify(pins));showList();cloudSave()}
-function doLogin(){staff=(el("staffName").value||"ELLENDA").toUpperCase().trim();
-if(pins[staff]!==el("pinCode").value){alert("Wrong staff name or PIN");return}
-el("loginBox").style.display="none";el("appBox").style.display="block";
-el("whoText").textContent="Staff: "+staff;showList();cloudListen()}
+function saveData(){clean();localStorage.setItem("ellenda",JSON.stringify(data));localStorage.setItem("ellendaPins",JSON.stringify(pins));localStorage.setItem("ellendaExp",JSON.stringify(expenses));showList();cloudSave()}
+function enterApp(){el("loginBox").style.display="none";el("appBox").style.display="block";el("whoText").textContent="Staff: "+staff;showList();cloudListen()}
+function doLogin(){var pin=el("pinCode").value;staff="";
+for(var n in pins)if(pins[n]===pin)staff=n;
+if(!staff)return alert("Wrong PIN");enterApp()}
+function installApp(){if(installPrompt){installPrompt.prompt()}else alert("Tap browser menu (3 dots) then Add to Home screen / Install app")}
+function checkBalance(){var q=prompt("Enter your phone number or ID");if(!q)return;
+var c=data.find(function(x){return x.phone===q||x.id.toLowerCase()===q.toLowerCase()});
+if(!c)return alert("Not found. Login first once on this phone, or ask staff.");
+alert(c.name+"\nBalance GHC"+c.bal.toFixed(2)+"\nLoan GHC"+c.loan.toFixed(2))}
+function b64(buf){return btoa(String.fromCharCode.apply(null,new Uint8Array(buf)))}
+function ub64(s){var b=atob(s),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a.buffer}
+function registerFinger(){if(!window.PublicKeyCredential)return alert("Fingerprint not supported here. Open the https link in Chrome.");
+navigator.credentials.create({publicKey:{challenge:new Uint8Array(32),rp:{name:"Ellenda",id:location.hostname},user:{id:new Uint8Array([1,2,3,4]),name:staff,displayName:staff},pubKeyCredParams:[{type:"public-key",alg:-7}],authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required"}}}).then(function(cr){localStorage.setItem("ellendaFinger",b64(cr.rawId));localStorage.setItem("ellendaFingerStaff",staff);alert("Fingerprint set")}).catch(function(e){alert("Fingerprint failed: "+e.message)})}
+function fingerLogin(){var id=localStorage.getItem("ellendaFinger");if(!id)return alert("Login with PIN first, then tap Set Fingerprint");
+navigator.credentials.get({publicKey:{challenge:new Uint8Array(32),rpId:location.hostname,allowCredentials:[{type:"public-key",id:ub64(id)}],userVerification:"required"}}).then(function(){staff=localStorage.getItem("ellendaFingerStaff")||"ELLENDA";enterApp()}).catch(function(e){alert("Fingerprint failed: "+e.message)})}
 function changePin(){var p=prompt("New PIN");if(p&&p.length>=4){pins[staff]=p;saveData();alert("PIN changed")}}
-function addStaff(){if(staff!=="ELLENDA")return alert("Only ELLENDA");
-var n=prompt("Staff name");if(!n)return;var p=prompt("PIN for "+n);
-if(p&&p.length>=4){pins[n.toUpperCase().trim()]=p;saveData();alert("Staff added")}}
+function addStaff(){if(staff!=="ELLENDA")return alert("Only ELLENDA");var n=prompt("Staff name");if(!n)return;var p=prompt("PIN for "+n);if(p&&p.length>=4){pins[n.toUpperCase().trim()]=p;saveData();alert("Staff added. They login with only their PIN.")}}
 function addCustomer(){var n=el("custName").value.trim();if(!n)return alert("Enter name");
-data.push({id:"ERV-"+String(Date.now()).slice(-6),name:n,phone:el("custPhone").value.trim(),bal:0,loan:0,susu:0,history:[],txns:[]});
+data.push({id:"ERV-"+String(Date.now()).slice(-6),name:n,phone:el("custPhone").value.trim(),bal:0,loan:0,susu:0,goal:0,history:[],txns:[]});
 openIndex=data.length-1;el("custName").value="";el("custPhone").value="";saveData();alert("Added "+n)}
 function toggleCust(i){openIndex=openIndex===i?-1:i;showList()}
 function record(c,type,amt){c.txns.push({date:new Date().toDateString(),time:Date.now(),type:type,amt:amt,staff:staff});c.history.push(new Date().toLocaleString()+" "+type+" GHC"+amt+" by "+staff)}
 function transact(i,type){var a=Number(prompt(type+" amount GHC"));if(!a||a<=0)return;var c=data[i];
 if(type==="Deposit")c.bal+=a;
 if(type==="Withdraw"){if(a>c.bal&&!confirm("More than balance?"))return;c.bal-=a}
-if(type==="Loan"){var d=Number(prompt("Repay days","30"))||30;var r=Number(prompt("Interest %","0"))||0;var tot=a+a*r/100;c.loan+=tot;c.loanDue=new Date(Date.now()+d*86400000).toDateString();record(c,"Loan",a);c.history.push("Total due GHC"+tot.toFixed(2)+" by "+c.loanDue);saveData();return}
+if(type==="Loan"){var d=Number(prompt("Repay days","30"))||30;var r=Number(prompt("Interest %","0"))||0;var n=Number(prompt("Installments (how many payments)","1"))||1;
+c.guarantor=prompt("Guarantor name + phone",c.guarantor||"")||"";var tot=a+a*r/100;c.loan+=tot;c.installments=n;c.perInstallment=tot/n;c.loanDue=new Date(Date.now()+d*86400000).toDateString();
+record(c,"Loan",a);c.history.push("Total due GHC"+tot.toFixed(2)+" in "+n+" payments of GHC"+c.perInstallment.toFixed(2)+" by "+c.loanDue);saveData();return}
 if(type==="Repay"){if(a>c.loan)a=c.loan;c.loan-=a;if(c.loan<=0){c.loan=0;c.loanDue=""}}
 record(c,type,a);saveData()}
 function setSusu(i){var a=Number(prompt("Daily susu GHC",data[i].susu||""));if(a>=0){data[i].susu=a;saveData()}}
+function setGoal(i){var a=Number(prompt("Savings goal GHC",data[i].goal||""));if(a>=0){data[i].goal=a;saveData()}}
+function editCust(i){var c=data[i];var n=prompt("Name",c.name);if(n)c.name=n;
+var p=prompt("Phone",c.phone);if(p!==null)c.phone=p;
+c.idcard=prompt("ID card number",c.idcard||"")||"";c.birthday=prompt("Birthday",c.birthday||"")||"";
+c.guarantor=prompt("Guarantor name + phone",c.guarantor||"")||"";saveData()}
+function setPhoto(i,input){var f=input.files[0];if(!f)return;var img=new Image();
+img.onload=function(){var cv=document.createElement("canvas");cv.width=200;cv.height=200;cv.getContext("2d").drawImage(img,0,0,200,200);data[i].photo=cv.toDataURL("image/jpeg",0.7);saveData()};
+img.src=URL.createObjectURL(f)}
 function paidToday(c){var s=0,t=new Date().toDateString();c.txns.forEach(function(x){if(x.date===t&&x.type==="Deposit")s+=Number(x.amt)||0});return s}
-function susuList(){var h="<div class='card'><b>Susu Today</b><br>",f=0;
-data.forEach(function(c){if(c.susu<=0)return;f=1;var p=paidToday(c);h+="<br>"+(p>=c.susu?"PAID ":"NOT PAID ")+"<b>"+c.name+"</b> GHC"+p.toFixed(2)+"/"+c.susu.toFixed(2)});
-el("reportBox").innerHTML=h+(f?"":"<br>No susu targets")+"</div>"}
-function overdueList(){var h="<div class='card'><b>Loans</b><br>",f=0;
-data.forEach(function(c){if(c.loan<=0)return;f=1;var od=c.loanDue&&new Date(c.loanDue)<new Date();h+="<br>"+(od?"OVERDUE ":"")+"<b>"+c.name+"</b> GHC"+c.loan.toFixed(2)+(c.loanDue?" due "+c.loanDue:"")+" "+c.phone});
-el("reportBox").innerHTML=h+(f?"":"<br>No loans")+"</div>"}
-function receipt(i){var c=data[i];return "ELLENDA ROYALS\n"+c.id+" "+c.name+"\n"+(c.history[c.history.length-1]||"")+"\nBalance GHC"+c.bal.toFixed(2)+"\nLoan GHC"+c.loan.toFixed(2)}
-function whatsappReceipt(i){var p=data[i].phone.replace(/\D/g,"");if(p.indexOf("0")===0)p="233"+p.slice(1);if(!p)return alert("No phone");window.open("https://wa.me/"+p+"?text="+encodeURIComponent(receipt(i)))}
-function printReceipt(i){alert(receipt(i))}
-function editCust(i){var n=prompt("Name",data[i].name);if(n)data[i].name=n;var p=prompt("Phone",data[i].phone);if(p!==null)data[i].phone=p;saveData()}
-function deleteCust(i){if(confirm("Delete "+data[i].name+"?")){data.splice(i,1);openIndex=-1;saveData()}}
-function report(monthly){var now=new Date(),r={},tot={Deposit:0,Withdraw:0,Loan:0,Repay:0};
+function wa(i,msg){var p=data[i].phone.replace(/\D/g,"");if(p.indexOf("0")===0)p="233"+p.slice(1);if(!p)return alert("No phone");window.open("https://wa.me/"+p+"?text="+encodeURIComponent(msg))}
+function remindSusu(i){var c=data[i];wa(i,"Hello "+c.name+", reminder from ELLENDA ROYALS VENTURES: susu today GHC"+c.susu.toFixed(2)+", paid GHC"+paidToday(c).toFixed(2)+". Thank you.")}
+function remindLoan(i){var c=data[i];wa(i,"Hello "+c.name+", reminder from ELLENDA ROYALS VENTURES: loan balance GHC"+c.loan.toFixed(2)+(c.loanDue?", due "+c.loanDue:"")+". Please repay. Thank you.")}
+function susuList(){var h="<div class='card'><b>Susu Today</b>",f=0;
+data.forEach(function(c,i){if(c.susu<=0)return;f=1;var p=paidToday(c);h+="<br><br>"+(p>=c.susu?"PAID ":"NOT PAID ")+"<b>"+c.name+"</b> GHC"+p.toFixed(2)+"/"+c.susu.toFixed(2)+(p<c.susu?'<button class="green" onclick="remindSusu('+i+')">WhatsApp Reminder</button>':"")});
+el("reportBox").innerHTML=h+(f?"":"<br><br>No susu targets")+"</div>"}
+function overdueList(){var h="<div class='card'><b>Loans</b>",f=0;
+data.forEach(function(c,i){if(c.loan<=0)return;f=1;var od=c.loanDue&&new Date(c.loanDue)<new Date();h+="<br><br>"+(od?"OVERDUE ":"")+"<b>"+c.name+"</b> GHC"+c.loan.toFixed(2)+(c.loanDue?" due "+c.loanDue:"")+'<button class="green" onclick="remindLoan('+i+')">WhatsApp Reminder</button>'});
+el("reportBox").innerHTML=h+(f?"":"<br><br>No loans")+"</div>"}
+function totals(monthly){var now=new Date(),r={},tot={Deposit:0,Withdraw:0,Loan:0,Repay:0},exp=0;
 data.forEach(function(c){c.txns.forEach(function(t){var d=new Date(t.time||t.date);
 var ok=monthly?(d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()):t.date===now.toDateString();
-if(!ok)return;if(!r[t.staff])r[t.staff]={Deposit:0,Withdraw:0,Loan:0,Repay:0};
-r[t.staff][t.type]+=Number(t.amt)||0;tot[t.type]+=Number(t.amt)||0})});
-var h="<div class='card'><b>"+(monthly?"This Month":"Today")+"</b><br>";
-for(var s in r)h+="<br><b>"+s+"</b> Dep GHC"+r[s].Deposit.toFixed(2)+" With GHC"+r[s].Withdraw.toFixed(2)+" Loan GHC"+r[s].Loan.toFixed(2)+" Repay GHC"+r[s].Repay.toFixed(2);
-h+="<br><br><b>TOTAL</b> Dep GHC"+tot.Deposit.toFixed(2)+" With GHC"+tot.Withdraw.toFixed(2)+" Loan GHC"+tot.Loan.toFixed(2)+" Repay GHC"+tot.Repay.toFixed(2)+"</div>";
+if(!ok)return;if(!r[t.staff])r[t.staff]={Deposit:0,Withdraw:0,Loan:0,Repay:0};r[t.staff][t.type]+=Number(t.amt)||0;tot[t.type]+=Number(t.amt)||0})});
+expenses.forEach(function(x){var d=new Date(x.time);var ok=monthly?(d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()):x.date===now.toDateString();if(ok)exp+=Number(x.amt)||0});
+return{r:r,tot:tot,exp:exp}}
+function report(monthly){var x=totals(monthly),h="<div class='card'><b>"+(monthly?"This Month":"Today")+"</b>";
+for(var s in x.r)h+="<br><br><b>"+s+"</b><br>Deposit GHC"+x.r[s].Deposit.toFixed(2)+" Withdraw GHC"+x.r[s].Withdraw.toFixed(2)+"<br>Loan GHC"+x.r[s].Loan.toFixed(2)+" Repay GHC"+x.r[s].Repay.toFixed(2);
+h+="<br><br><b>TOTAL</b> Deposit GHC"+x.tot.Deposit.toFixed(2)+" Withdraw GHC"+x.tot.Withdraw.toFixed(2)+" Loan GHC"+x.tot.Loan.toFixed(2)+" Repay GHC"+x.tot.Repay.toFixed(2)+"<br>Expenses GHC"+x.exp.toFixed(2)+"</div>";
 el("reportBox").innerHTML=h}
+function shareReport(){var x=totals(0);var msg="ELLENDA ROYALS VENTURES\nToday "+new Date().toDateString()+"\nDeposit GHC"+x.tot.Deposit.toFixed(2)+"\nWithdraw GHC"+x.tot.Withdraw.toFixed(2)+"\nLoan GHC"+x.tot.Loan.toFixed(2)+"\nRepay GHC"+x.tot.Repay.toFixed(2)+"\nExpenses GHC"+x.exp.toFixed(2);
+window.open("https://wa.me/?text="+encodeURIComponent(msg))}
+function addExpense(){var n=prompt("Expense name");if(!n)return;var a=Number(prompt("Amount GHC"));if(!a)return;
+expenses.push({name:n,amt:a,date:new Date().toDateString(),time:Date.now(),staff:staff});saveData();report(0)}
+function cashClosing(){var x=totals(0);var net=x.tot.Deposit-x.tot.Withdraw-x.tot.Loan+x.tot.Repay-x.exp;
+var counted=Number(prompt("System cash today GHC"+net.toFixed(2)+"\nCount cash, enter amount"));if(isNaN(counted))return;var diff=counted-net;
+el("reportBox").innerHTML="<div class='card'><b>Cash Closing</b><br>System GHC"+net.toFixed(2)+"<br>Counted GHC"+counted.toFixed(2)+"<br><b>"+(diff===0?"BALANCED":diff>0?"EXTRA GHC"+diff.toFixed(2):"SHORT GHC"+Math.abs(diff).toFixed(2))+"</b></div>"}
+function exportCSV(){var rows=["ID,Name,Phone,Balance,Loan,LoanDue,Susu,Goal,Guarantor,IDCard,Birthday"];
+data.forEach(function(c){rows.push([c.id,'"'+c.name+'"',c.phone,c.bal,c.loan,c.loanDue||"",c.susu,c.goal,'"'+(c.guarantor||"")+'"',c.idcard||"",c.birthday||""].join(","))});
+rows.push("");rows.push("Date,Customer,Type,Amount,Staff");
+data.forEach(function(c){c.txns.forEach(function(t){rows.push([t.date,'"'+c.name+'"',t.type,t.amt,t.staff].join(","))})});
+rows.push("");rows.push("Date,Expense,Amount,Staff");
+expenses.forEach(function(x){rows.push([x.date,'"'+x.name+'"',x.amt,x.staff].join(","))});
+var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rows.join("\n")],{type:"text/csv"}));a.download="ellenda.csv";a.click()}
+function receipt(i){var c=data[i];return "ELLENDA ROYALS VENTURES\n"+c.id+" "+c.name+"\n"+(c.history[c.history.length-1]||"")+"\nBalance GHC"+c.bal.toFixed(2)+"\nLoan GHC"+c.loan.toFixed(2)}
+function deleteCust(i){if(confirm("Delete "+data[i].name+"?")){data.splice(i,1);openIndex=-1;saveData()}}
 function showList(){clean();var q=el("searchBox").value.toLowerCase(),t=0,loans=0,html="";
 data.forEach(function(c,i){t+=c.bal;loans+=c.loan;
 if(q&&c.name.toLowerCase().indexOf(q)<0&&c.phone.indexOf(q)<0&&c.id.toLowerCase().indexOf(q)<0)return;
-html+='<div class="card"><button class="head" onclick="toggleCust('+i+')">'+c.id+" - "+c.name+"<br>GHC "+c.bal.toFixed(2)+(c.loan>0?" LOAN GHC"+c.loan.toFixed(2):"")+"</button>";
-if(openIndex===i){html+='<span class="small">'+c.phone+(c.loanDue?"<br>Loan due "+c.loanDue:"")+(c.susu>0?"<br>Susu GHC"+c.susu+"/day Paid today GHC"+paidToday(c).toFixed(2):"")+"</span>"
-+'<button onclick="transact('+i+',\'Deposit\')">DEPOSIT</button>'
-+'<button onclick="transact('+i+',\'Withdraw\')">WITHDRAW</button>'
-+'<button class="blue" onclick="transact('+i+',\'Loan\')">GIVE LOAN</button>'
-+'<button class="blue" onclick="transact('+i+',\'Repay\')">REPAY LOAN</button>'
-+'<button class="grey" onclick="setSusu('+i+')">SET SUSU</button>'
-+'<button class="green" onclick="whatsappReceipt('+i+')">WHATSAPP RECEIPT</button>'
-+'<button class="grey" onclick="printReceipt('+i+')">RECEIPT</button>'
-+'<button class="grey" onclick="editCust('+i+')">EDIT</button>'
-+'<button class="red" onclick="deleteCust('+i+')">DELETE</button>'
+html+='<div class="card"><button class="head" onclick="toggleCust('+i+')"><b>'+c.name+'</b><br><span class="small">'+c.id+" &bull; GHC "+c.bal.toFixed(2)+(c.loan>0?" &bull; Loan GHC"+c.loan.toFixed(2):"")+"</span></button>";
+if(openIndex===i){html+=(c.photo?'<img class="photo" src="'+c.photo+'"><br>':"")
++'<span class="small">'+c.phone+(c.idcard?"<br>ID: "+c.idcard:"")+(c.birthday?"<br>Birthday: "+c.birthday:"")+(c.guarantor?"<br>Guarantor: "+c.guarantor:"")+(c.loanDue?"<br>Loan due "+c.loanDue+(c.perInstallment?" &bull; GHC"+Number(c.perInstallment).toFixed(2)+" x "+c.installments:""):"")+(c.susu>0?"<br>Susu GHC"+c.susu+"/day, paid today GHC"+paidToday(c).toFixed(2):"")+(c.goal>0?"<br>Goal GHC"+c.bal.toFixed(2)+"/"+c.goal+" ("+Math.min(100,Math.round(c.bal/c.goal*100))+"%)":"")+"</span>"
++'<div class="row"><button onclick="transact('+i+',\'Deposit\')">Deposit</button><button onclick="transact('+i+',\'Withdraw\')">Withdraw</button></div>'
++'<div class="row"><button onclick="transact('+i+',\'Loan\')">Give Loan</button><button onclick="transact('+i+',\'Repay\')">Repay</button></div>'
++'<div class="row"><button class="grey" onclick="setSusu('+i+')">Set Susu</button><button class="grey" onclick="setGoal('+i+')">Set Goal</button></div>'
++'<button class="green" onclick="wa('+i+',receipt('+i+'))">WhatsApp Receipt</button>'
++'<button class="grey" onclick="alert(receipt('+i+'))">Receipt</button>'
++'<label class="small">Customer photo<input type="file" accept="image/*" onchange="setPhoto('+i+',this)"></label>'
++'<div class="row"><button class="grey" onclick="editCust('+i+')">Edit</button><button class="red" onclick="deleteCust('+i+')">Delete</button></div>'
 +'<details><summary>Full history ('+c.history.length+')</summary><div class="small">'+(c.history.length?c.history.slice().reverse().join("<br><br>"):"None")+"</div></details>"}
 html+="</div>"});
-el("custList").innerHTML=html;el("totalText").textContent="Total GHC "+t.toFixed(2)+" Loans GHC "+loans.toFixed(2)+" Customers "+data.length}
+el("custList").innerHTML=html;el("totalText").textContent="Total GHC "+t.toFixed(2)+" | Loans GHC "+loans.toFixed(2)+" | Customers "+data.length}
 function backupData(){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data)]));a.download="ellenda-backup.json";a.click()}
 function importData(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{data=JSON.parse(r.result);saveData();alert("Imported")}catch(x){alert("Wrong file")}};r.readAsText(f)}
+cloudListen();
 </script></body></html>
