@@ -9,6 +9,7 @@ h1{color:gold;text-align:center}input,button{width:100%;padding:13px;margin:6px 
 button{background:gold;font-weight:bold}.card{background:#222;padding:14px;border-radius:12px;margin:10px 0}
 .small{color:#ccc;font-size:14px}.red{background:#c0392b;color:#fff}.blue{background:#2471a3;color:#fff}.grey{background:#555;color:#fff}.green{background:#1e8449;color:#fff}
 .badge{background:red;color:#fff;padding:3px 8px;border-radius:20px;font-size:13px}
+.head{background:#333;color:#fff;text-align:left}
 @media print{body{background:#fff;color:#000}button,input,#loginBox,#appBox{display:none!important}#printArea{display:block!important;color:#000}}
 #printArea{display:none}
 </style></head><body>
@@ -31,13 +32,14 @@ button{background:gold;font-weight:bold}.card{background:#222;padding:14px;borde
 <input id="custPhone" placeholder="Phone e.g. 0241234567">
 <button onclick="addCustomer()">ADD CUSTOMER</button>
 <input id="searchBox" placeholder="Search customer" oninput="showList()">
+<p class="small">👆 Tap a customer to open their buttons</p>
 <div id="custList"></div>
 <button onclick="backupData()">⬇ BACKUP DATA</button>
 <label>⬆ IMPORT BACKUP<input type="file" accept=".json" onchange="importData(event)"></label>
 </div>
 <script>
 const firebaseConfig={apiKey:"AIzaSyCwUF-4xCA9heRdOvtstA6-TH_Jn7_pPQA",authDomain:"benelizzy-ee184.firebaseapp.com",projectId:"benelizzy-ee184",storageBucket:"benelizzy-ee184.firebasestorage.app",messagingSenderId:"128292577054",appId:"1:128292577054:web:0ea11613cca1707978f30f"};
-let db=null,cloudRef=null,lastCloud="",cloudTimer=null;
+let db=null,cloudRef=null,lastCloud="",cloudTimer=null,openIndex=-1;
 try{firebase.initializeApp(firebaseConfig);db=firebase.firestore();
 cloudRef=db.collection("ellenda").doc("data")}catch(e){}
 let staff="",data=[];try{data=JSON.parse(localStorage.getItem("ellenda")||"[]")}catch(e){}
@@ -79,8 +81,9 @@ let n=prompt("Staff name");if(!n)return;let p=prompt("PIN for "+n.toUpperCase())
 if(p&&p.length>=4){pins[n.toUpperCase().trim()]=p;saveData();alert("Staff added")}}
 function addCustomer(){try{let n=el("custName").value.trim();if(!n)return alert("Enter name");
 data.push({id:"ERV-"+String(Date.now()).slice(-6),name:n,phone:el("custPhone").value.trim(),bal:0,loan:0,susu:0,history:[],txns:[]});
-el("custName").value="";el("custPhone").value="";saveData();alert("Customer added: "+n);
+openIndex=data.length-1;el("custName").value="";el("custPhone").value="";saveData();alert("Customer added: "+n);
 }catch(e){alert("Error: "+e.message)}}
+function toggleCust(i){openIndex=(openIndex===i?-1:i);showList()}
 function record(c,type,amt){c.txns.push({date:new Date().toDateString(),time:Date.now(),type:type,amt:amt,staff:staff});
 c.history.push(new Date().toLocaleString()+" "+type+" GH₵"+amt+" by "+staff)}
 function transact(i,type){let a=Number(prompt(type+" amount GH₵"));if(!a||a<=0)return;let c=data[i];
@@ -106,7 +109,7 @@ window.open("https://wa.me/"+p+"?text="+encodeURIComponent(receiptText(c)))}
 function printReceipt(i){el("printArea").innerHTML="<pre style='font-size:18px'>"+receiptText(data[i])+"</pre>";window.print()}
 function editCust(i){let n=prompt("Customer name",data[i].name);if(n)data[i].name=n;
 let p=prompt("Phone",data[i].phone);if(p!==null)data[i].phone=p;saveData()}
-function deleteCust(i){if(confirm("Delete "+data[i].name+"?")){data.splice(i,1);saveData()}}
+function deleteCust(i){if(confirm("Delete "+data[i].name+"?")){data.splice(i,1);openIndex=-1;saveData()}}
 function report(monthly){let now=new Date(),r={},tot={Deposit:0,Withdraw:0,Loan:0,Repay:0};
 data.forEach(c=>c.txns.forEach(t=>{let d=t.time?new Date(t.time):new Date(t.date);
 let ok=monthly?(d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()):t.date===now.toDateString();
@@ -121,9 +124,13 @@ function monthlyReport(){report(true)}
 function showList(){clean();let q=el("searchBox").value.toLowerCase(),t=0,loans=0,html="";
 data.forEach((c,i)=>{t+=c.bal;loans+=c.loan;if(!c.name.toLowerCase().includes(q))return;
 let overdue=c.loan>0&&c.loanDue&&new Date(c.loanDue)<new Date(),paid=paidToday(c);
-let susuLine=c.susu>0?"<br>Susu target: GH₵"+c.susu.toFixed(2)+"/day | Paid today: GH₵"+paid.toFixed(2)+(paid>=c.susu?" ✅":" ❌"):"";
-html+='<div class="card"><b>'+c.id+" - "+c.name+"</b> "+(c.loan>0?'<span class="badge">'+(overdue?"OVERDUE ":"LOAN ")+"GH₵"+c.loan.toFixed(2)+"</span>":"")
-+'<br><span class="small">'+c.phone+(c.loanDue?"<br>Loan due: "+c.loanDue:"")+susuLine+"</span><h3>GH₵ "+c.bal.toFixed(2)+"</h3>"
+let susuLine=c.susu>0?"<br>Susu: GH₵"+c.susu.toFixed(2)+"/day | Paid today: GH₵"+paid.toFixed(2)+(paid>=c.susu?" ✅":" ❌"):"";
+html+='<div class="card"><button class="head" onclick="toggleCust('+i+')">'
++(openIndex===i?"▼ ":"▶ ")+c.id+" - "+c.name+"<br>GH₵ "+c.bal.toFixed(2)
++(c.loan>0?' <span class="badge">'+(overdue?"OVERDUE ":"LOAN ")+"GH₵"+c.loan.toFixed(2)+"</span>":"")
++"</button>";
+if(openIndex===i){
+html+='<span class="small">'+c.phone+(c.loanDue?"<br>Loan due: "+c.loanDue:"")+susuLine+"</span>"
 +'<button onclick="transact('+i+',\'Deposit\')">DEPOSIT</button>'
 +'<button onclick="transact('+i+',\'Withdraw\')">WITHDRAW</button>'
 +'<button class="blue" onclick="transact('+i+',\'Loan\')">GIVE LOAN</button>'
@@ -133,7 +140,8 @@ html+='<div class="card"><b>'+c.id+" - "+c.name+"</b> "+(c.loan>0?'<span class="
 +'<button class="grey" onclick="printReceipt('+i+')">🖨 PRINT RECEIPT</button>'
 +'<button class="grey" onclick="editCust('+i+')">EDIT</button>'
 +'<button class="red" onclick="deleteCust('+i+')">DELETE</button>'
-+'<div class="small">'+c.history.slice(-3).join("<br>")+"</div></div>"});
++'<div class="small">'+c.history.slice(-3).join("<br>")+"</div>"}
+html+="</div>"});
 el("custList").innerHTML=html;
 el("totalText").textContent="Total: GH₵ "+t.toFixed(2)+" | Loans: GH₵ "+loans.toFixed(2)+" | Customers: "+data.length}
 function backupData(){let a=document.createElement("a");
