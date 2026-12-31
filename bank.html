@@ -1084,6 +1084,40 @@ function renderAll(){
  el('staffTable').innerHTML='<table><tr><th>Name</th><th>Role</th></tr>'+db.staff.map(s=>'<tr><td>'+s.name+'</td><td>'+s.role+'</td></tr>').join('')+'</table>';
  el('histTable').innerHTML='<table><tr><th>Date</th><th>Type</th><th>Account</th><th>Amount</th><th>By</th></tr>'+db.tx.map(t=>'<tr><td>'+t.date+'</td><td>'+t.type+'</td><td>'+t.acc+'</td><td>'+money(t.amount)+'</td><td>'+(t.by||'')+'</td></tr>').join('')+'</table>';
 }
+</script<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+(function(){
+var cfg={apiKey:"AIzaSyCwUF-4xCA9heRdOvtstA6-TH_Jn7_pPQA",authDomain:"benelizzy-ee184.firebaseapp.com",projectId:"benelizzy-ee184",storageBucket:"benelizzy-ee184.firebasestorage.app",messagingSenderId:"128292577054",appId:"1:128292577054:web:0ea11613cca1707978f30f"};
+try{firebase.initializeApp(cfg)}catch(e){}
+var ref=firebase.firestore().collection("ellenda").doc("bank");
+var last="",timer=null;
+function push(){
+ clearTimeout(timer);
+ timer=setTimeout(function(){
+  var p=localStorage.getItem("mybank")||"";
+  if(!p||p===last)return;
+  last=p;
+  ref.set({payload:p,updated:Date.now()}).then(function(){console.log("Cloud saved")}).catch(function(e){alert("Cloud error: "+e.message)});
+ },700);
+}
+var oldSave=saveData;
+saveData=function(){oldSave();push();};
+ref.onSnapshot(function(s){
+ if(!s.exists){push();return;}
+ var p=s.data().payload||"";
+ if(p&&p!==last&&p!==localStorage.getItem("mybank")){
+  last=p;
+  localStorage.setItem("mybank",p);
+  try{
+   db=JSON.parse(p);
+   if(typeof renderAll==="function")renderAll();
+   alert("Cloud data loaded");
+  }catch(e){}
+ }
+},function(e){alert("Cloud error: "+e.message)});
+setTimeout(push,1500);
+})();
 </script>
 </body>
 </html>
