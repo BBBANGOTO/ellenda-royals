@@ -1,0 +1,1089 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b2c5c">
+<meta name="mobile-web-app-capable" content="yes">
+<title>My Bank</title>
+<style>
+body{font-family:Arial;margin:0;background:#eef2f7}
+#loginBox{max-width:360px;margin:80px auto;background:#fff;padding:30px;border-radius:12px;text-align:center}
+input,select,button{width:100%;padding:11px;margin:6px 0;box-sizing:border-box}
+button{background:#0b4ea2;color:#fff;border:0;border-radius:6px;cursor:pointer}
+#app{display:none}
+#side{position:fixed;left:0;top:0;bottom:0;width:210px;background:#0b2c5c;color:#fff;padding:20px;overflow:auto}
+#side button{background:transparent;text-align:left}
+#main{margin-left:250px;padding:25px}
+.card{background:#fff;padding:20px;border-radius:10px;margin-bottom:18px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:15px}
+.stat{background:#fff;padding:20px;border-radius:10px}
+.stat b{font-size:22px;color:#0b4ea2}
+table{width:100%;border-collapse:collapse;background:#fff}
+td,th{border-bottom:1px solid #ddd;padding:9px;text-align:left}
+.page{display:none}.page.active{display:block}
+.small{padding:6px}
+body.dark{background:#121212;color:#eee}
+body.dark .card,body.dark .stat,body.dark table,body.dark #loginBox{background:#1e1e1e;color:#eee}
+body.dark td,body.dark th{border-color:#444}
+body.dark input,body.dark select{background:#2a2a2a;color:#eee}
+#sigPad{background:#fff;border:2px solid #0b4ea2;border-radius:8px;width:100%;height:140px;touch-action:none}
+.bar{background:#0b4ea2;height:22px;border-radius:4px;color:#fff;font-size:12px;padding:3px}
+@media(max-width:700px){
+#side{width:118px;padding:12px}
+#side button{font-size:13px;padding:8px 2px}
+#main{margin-left:142px;padding:12px}
+.grid{grid-template-columns:1fr 1fr}
+h1{font-size:24px}
+table{font-size:12px}
+td,th{padding:6px 3px}
+.card{padding:12px}
+}
+</style>
+<script>
+let installPrompt=null;
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();installPrompt=e;});
+function installApp(){
+ if(installPrompt)installPrompt.prompt();
+ else alert('Tap browser menu (3 dots) then tap Add to Home screen / Install app');
+}
+</script>
+</head>
+<body>
+<div id="loginBox">
+<img id="bankLogo" width="90" style="display:none;border-radius:12px">
+<h1 id="bankTitle" style="color:#0b4ea2">My Bank</h1><p>Staff Login</p>
+<input id="pinInput" type="password" placeholder="Enter PIN">
+<button onclick="doLogin()">LOGIN</button>
+<button onclick="fingerprintLogin()">FINGERPRINT LOGIN</button>
+<button onclick="installApp()">INSTALL APP</button>
+<button onclick="customerLogin()">CUSTOMER: CHECK MY BALANCE</button>
+<p>Customer PIN is last 4 digits of phone number</p>
+</div>
+<div id="app">
+<div id="side"><h2 id="bankSide">My Bank</h2><p id="who"></p>
+<button onclick="showPage('dash')">Dashboard</button>
+<button onclick="showPage('customers')">Customers</button>
+<button onclick="showPage('transact')">Deposit / Withdraw</button>
+<button onclick="showPage('momo')">Mobile Money</button>
+<button onclick="showPage('transfer')">Transfer</button>
+<button onclick="showPage('standing')">Standing Order</button>
+<button onclick="showPage('bills')">Bill Payment</button>
+<button onclick="showPage('forex')">Forex</button>
+<button onclick="showPage('insurance')">Insurance</button>
+<button onclick="showPage('loans')">Loans / Arrears</button>
+<button onclick="showPage('fixed')">Fixed Deposit</button>
+<button onclick="showPage('shares')">Shares</button>
+<button onclick="showPage('gloans')">Group Loans</button>
+<button onclick="showPage('cheques')">Cheque Book</button>
+<button onclick="showPage('cards')">ATM Cards</button>
+<button onclick="showPage('vault')">Vault / Cash Counter</button>
+<button onclick="showPage('susu')">Susu Collections</button>
+<button onclick="showPage('agents')">Agent Banking</button>
+<button onclick="showPage('statement')">Customer Statement</button>
+<button onclick="showPage('expenses')">Expenses / Profit</button>
+<button onclick="showPage('ledger')">General Ledger</button>
+<button onclick="showPage('reports')">Monthly / Yearly Report</button>
+<button onclick="showPage('payroll')">Staff Payroll</button>
+<button onclick="showPage('audit')">Audit Log</button>
+<button onclick="showPage('history')">History</button>
+<button onclick="showPage('settings')">Settings / Staff</button>
+<button onclick="toggleDark()">Dark Mode On/Off</button>
+<button onclick="installApp()">Install App</button>
+<button onclick="backupData()">Backup Data</button>
+<button onclick="closeDay()">End of Day Close</button>
+<button onclick="location.reload()">Logout</button>
+</div>
+<div id="main">
+<div id="dash" class="page active"><h1>Dashboard</h1>
+<div class="grid">
+<div class="stat">Customers<br><b id="sCust">0</b></div>
+<div class="stat">Total Balance<br><b id="sBal">GHS 0</b></div>
+<div class="stat">Cash In Today<br><b id="sIn">GHS 0</b></div>
+<div class="stat">Cash Out Today<br><b id="sOut">GHS 0</b></div>
+</div><div class="card" id="alerts"></div>
+<div class="card"><h3>Branches</h3><div id="branchBox"></div></div>
+<div class="card"><h3>Top Customers</h3><div id="topCust"></div></div>
+<div class="card"><h3>Daily Report</h3><div id="dailyReport"></div>
+<button onclick="printDaily()">PRINT DAILY REPORT</button>
+<button onclick="exportCustomers()">EXPORT CUSTOMERS TO EXCEL</button>
+<button onclick="exportHistory()">EXPORT HISTORY TO EXCEL</button></div></div>
+<div id="customers" class="page"><h1>Customers</h1><div class="card">
+<input id="cName" placeholder="Full name"><input id="cPhone" placeholder="Phone number e.g. 0241234567">
+<input id="cCard" placeholder="Ghana Card number">
+<input id="cKin" placeholder="Next of kin name">
+<input id="cKinPhone" placeholder="Next of kin phone">
+<input id="cBranch" placeholder="Branch e.g. Main Branch, Accra Branch">
+<input id="cOver" type="number" placeholder="Overdraft limit GHS e.g. 500">
+<label>Date of birth</label><input id="cDob" type="date">
+<label>Customer photo</label><input id="cPhoto" type="file" accept="image/*">
+<select id="cType"><option>Savings</option><option>Current</option><option>Business</option></select>
+<input id="cOpen" type="number" placeholder="Opening deposit GHS">
+<label>Customer signature: sign in the box</label>
+<canvas id="sigPad" width="600" height="200"></canvas>
+<button type="button" onclick="clearSig()">CLEAR SIGNATURE</button>
+<button onclick="addCustomer()">OPEN ACCOUNT</button></div>
+<input id="searchBox" placeholder="Search name, phone, account or branch" oninput="filterCust()">
+<div id="custTable"></div></div>
+<div id="transact" class="page"><h1>Deposit / Withdrawal</h1><div class="card">
+<select id="tAccount"></select>
+<select id="tType"><option>Deposit</option><option>Withdrawal</option></select>
+<input id="tAmount" type="number" placeholder="Amount GHS">
+<button onclick="doTransact()">CONFIRM, PRINT + WHATSAPP</button></div></div>
+<div id="momo" class="page"><h1>Mobile Money</h1><div class="card">
+<select id="mmAccount"></select>
+<select id="mmNetwork"><option>MTN MoMo</option><option>Telecel Cash</option><option>AT Money</option></select>
+<select id="mmType"><option>MoMo Deposit</option><option>MoMo Withdrawal</option></select>
+<input id="mmPhone" placeholder="MoMo phone number">
+<input id="mmRef" placeholder="Transaction ID / Reference">
+<input id="mmAmount" type="number" placeholder="Amount GHS">
+<button onclick="doMomo()">CONFIRM MOMO, PRINT + WHATSAPP</button></div></div>
+<div id="transfer" class="page"><h1>Transfer</h1><div class="card">
+<label>From</label><select id="fAccount"></select>
+<label>To</label><select id="toAccount"></select>
+<input id="trAmount" type="number" placeholder="Amount GHS">
+<button onclick="doTransfer()">TRANSFER, PRINT + WHATSAPP</button></div></div>
+<div id="standing" class="page"><h1>Standing Order</h1><div class="card">
+<label>From</label><select id="soFrom"></select>
+<label>To</label><select id="soTo"></select>
+<input id="soAmount" type="number" placeholder="Amount every month GHS">
+<input id="soDay" type="number" placeholder="Day of month e.g. 25">
+<button onclick="addStanding()">CREATE STANDING ORDER</button></div>
+<div id="standingTable"></div></div>
+<div id="bills" class="page"><h1>Bill Payment</h1><div class="card">
+<select id="billAccount"></select>
+<select id="billType"><option>ECG Electricity</option><option>Ghana Water</option><option>DSTV</option><option>GOTV</option><option>MTN Airtime</option><option>Telecel Airtime</option><option>School Fees</option><option>Other Bill</option></select>
+<input id="billNumber" placeholder="Meter / account / phone number">
+<input id="billAmount" type="number" placeholder="Amount GHS">
+<button onclick="payBill()">PAY BILL, PRINT + WHATSAPP</button></div>
+<div id="billTable"></div></div>
+<div id="forex" class="page"><h1>Forex</h1><div class="card">
+<select id="fxAccount"></select>
+<select id="fxCurrency"><option>USD Dollar</option><option>GBP Pound</option><option>EUR Euro</option><option>NGN Naira</option></select>
+<select id="fxType"><option>Customer Buys Forex</option><option>Customer Sells Forex</option></select>
+<input id="fxAmount" type="number" placeholder="Foreign amount e.g. 100">
+<input id="fxRate" type="number" placeholder="Rate: 1 foreign = ? GHS e.g. 12.5">
+<button onclick="doForex()">CONFIRM FOREX, PRINT + WHATSAPP</button></div>
+<div id="forexTable"></div></div>
+<div id="insurance" class="page"><h1>Insurance</h1><div class="card">
+<select id="insAccount"></select>
+<select id="insType"><option>Life Insurance</option><option>Health Insurance</option><option>Motor Insurance</option><option>Fire Insurance</option><option>Loan Protection</option></select>
+<input id="insCover" type="number" placeholder="Cover amount GHS">
+<input id="insPremium" type="number" placeholder="Monthly premium GHS">
+<button onclick="addInsurance()">CREATE POLICY + PAY FIRST PREMIUM</button></div>
+<div id="insuranceTable"></div></div>
+<div id="loans" class="page"><h1>Loans</h1><div class="card">
+<select id="lAccount"></select>
+<select id="lMethod"><option>Flat Interest</option><option>Reducing Balance</option></select>
+<input id="lAmount" type="number" placeholder="Loan amount GHS">
+<input id="lRate" type="number" placeholder="Interest % e.g. 10. Reducing: % per year">
+<input id="lMonths" type="number" placeholder="Months, e.g. 6">
+<input id="lGuarantor" placeholder="Guarantor name">
+<input id="lCollateral" placeholder="Collateral">
+<label>Collateral document photo</label><input id="lDoc" type="file" accept="image/*">
+<button onclick="addLoan()">GIVE LOAN / REQUEST APPROVAL</button></div>
+<div class="card"><h3>Arrears Report: Overdue Loans</h3><div id="arrearsTable"></div></div>
+<div class="card"><h3>Loan Requests Waiting Approval</h3><div id="loanReqTable"></div></div>
+<div id="loanTable"></div></div>
+<div id="fixed" class="page"><h1>Fixed Deposit</h1><div class="card">
+<select id="fdAccount"></select>
+<input id="fdAmount" type="number" placeholder="Amount GHS">
+<input id="fdRate" type="number" placeholder="Interest % per year, e.g. 15">
+<input id="fdMonths" type="number" placeholder="Months, e.g. 12">
+<label><input id="fdRoll" type="checkbox" style="width:auto"> Auto rollover</label>
+<button onclick="addFd()">CREATE, PRINT + WHATSAPP</button></div><div id="fdTable"></div></div>
+<div id="shares" class="page"><h1>Shares</h1><div class="card">
+<select id="shAccount"></select>
+<input id="shQty" type="number" placeholder="Number of shares, e.g. 10">
+<input id="shPrice" type="number" placeholder="Price per share GHS, e.g. 10">
+<button onclick="buyShares()">BUY SHARES</button></div>
+<div class="card"><h3>Pay Dividend</h3>
+<input id="divAmount" type="number" placeholder="Total dividend money GHS, e.g. 1000">
+<button onclick="payDividend()">PAY DIVIDEND TO ALL SHAREHOLDERS</button>
+<p>Shared according to each person's shares value.</p></div>
+<div id="sharesTable"></div></div>
+<div id="gloans" class="page"><h1>Group Loans</h1><div class="card">
+<input id="gName" placeholder="Group name e.g. Market Women Group">
+<label>Group leader account</label><select id="gAccount"></select>
+<input id="gMembers" type="number" placeholder="Number of members">
+<input id="gAmount" type="number" placeholder="Loan amount GHS">
+<input id="gRate" type="number" placeholder="Interest % total, e.g. 10">
+<input id="gMonths" type="number" placeholder="Months, e.g. 6">
+<button onclick="addGroupLoan()">GIVE GROUP LOAN</button></div>
+<div id="gloanTable"></div></div>
+<div id="cheques" class="page"><h1>Cheque Book</h1><div class="card">
+<select id="chAccount"></select>
+<button onclick="issueChequeBook()">ISSUE CHEQUE BOOK (25 LEAVES)</button></div>
+<div class="card"><h3>Pay Cheque</h3>
+<input id="chNumber" placeholder="Cheque number e.g. 000001">
+<input id="chPayee" placeholder="Pay to (name)">
+<input id="chAmount" type="number" placeholder="Amount GHS">
+<button onclick="payCheque()">PAY CHEQUE</button></div>
+<div id="chequeTable"></div></div>
+<div id="cards" class="page"><h1>ATM Cards</h1><div class="card">
+<select id="cardAccount"></select>
+<button onclick="issueCard()">ISSUE ATM CARD</button></div>
+<div id="cardTable"></div></div>
+<div id="vault" class="page"><h1>Vault / Cash Drawer</h1><div class="card">
+<input id="vaultOpen" type="number" placeholder="Opening cash today GHS">
+<button onclick="saveVaultOpen()">SAVE OPENING CASH</button>
+<input id="vaultClose" type="number" placeholder="Counted closing cash GHS">
+<button onclick="checkVault()">CHECK CLOSING CASH</button></div>
+<div class="card"><h3>Cash Denomination Counter</h3>
+<label>GHS 200 notes</label><input class="denom" data-val="200" type="number" placeholder="How many?">
+<label>GHS 100 notes</label><input class="denom" data-val="100" type="number" placeholder="How many?">
+<label>GHS 50 notes</label><input class="denom" data-val="50" type="number" placeholder="How many?">
+<label>GHS 20 notes</label><input class="denom" data-val="20" type="number" placeholder="How many?">
+<label>GHS 10 notes</label><input class="denom" data-val="10" type="number" placeholder="How many?">
+<label>GHS 5 notes</label><input class="denom" data-val="5" type="number" placeholder="How many?">
+<label>GHS 2 notes</label><input class="denom" data-val="2" type="number" placeholder="How many?">
+<label>GHS 1 notes/coins</label><input class="denom" data-val="1" type="number" placeholder="How many?">
+<button onclick="countCash()">COUNT CASH</button>
+<div id="cashCountBox"></div></div>
+<div class="card" id="vaultBox"></div></div>
+<div id="susu" class="page"><h1>Susu Daily Collections</h1><div class="card">
+<select id="suAccount"></select>
+<input id="suAmount" type="number" placeholder="Daily susu amount GHS">
+<button onclick="addSusu()">START SUSU PLAN</button></div><div id="susuTable"></div></div>
+<div id="agents" class="page"><h1>Agent Banking</h1><div class="card"><h3>Add Agent</h3>
+<input id="agName" placeholder="Agent name">
+<input id="agPhone" placeholder="Agent phone">
+<input id="agRate" type="number" placeholder="Commission % e.g. 2">
+<button onclick="addAgent()">ADD AGENT</button></div>
+<div class="card"><h3>Agent Collection</h3>
+<label>Agent</label><select id="agSelect"></select>
+<label>Customer</label><select id="agAccount"></select>
+<input id="agAmount" type="number" placeholder="Amount collected GHS">
+<button onclick="agentCollect()">COLLECT, PRINT + WHATSAPP</button></div>
+<div id="agentTable"></div></div>
+<div id="statement" class="page"><h1>Customer Statement</h1><div class="card">
+<select id="stAccount"></select>
+<button onclick="showStatement()">VIEW STATEMENT</button>
+<button onclick="printStatement()">PRINT STATEMENT</button></div>
+<div id="statementBox"></div></div>
+<div id="expenses" class="page"><h1>Expenses / Profit</h1><div class="card">
+<input id="expDesc" placeholder="Expense e.g. Rent, Transport, Electricity">
+<input id="expAmount" type="number" placeholder="Amount GHS">
+<button onclick="addExpense()">ADD EXPENSE</button></div>
+<div class="card" id="profitBox"></div>
+<div id="expTable"></div></div>
+<div id="ledger" class="page"><h1>General Ledger</h1>
+<div class="card" id="ledgerBox"></div>
+<div id="ledgerTable"></div></div>
+<div id="reports" class="page"><h1>Monthly / Yearly Report</h1>
+<div class="card"><h3>Monthly Cash In Chart</h3><div id="monthlyChart"></div></div>
+<div class="card"><h3>Yearly Report</h3><div id="yearlyTable"></div></div></div>
+<div id="payroll" class="page"><h1>Staff Payroll</h1><div class="card">
+<p>SSNIT 5.5% and PAYE tax will calculate automatically.</p>
+<input id="payName" placeholder="Staff name">
+<input id="payMonth" placeholder="Month e.g. December 2026">
+<input id="paySalary" type="number" placeholder="Basic salary GHS">
+<input id="payAllowance" type="number" placeholder="Allowance GHS">
+<input id="payDeduction" type="number" placeholder="Other deduction GHS">
+<button onclick="paySalaryNow()">PAY SALARY + PRINT PAYSLIP</button></div>
+<div id="payrollTable"></div></div>
+<div id="audit" class="page"><h1>Audit Log</h1><p>Who edited, deleted or changed settings.</p>
+<div id="auditTable"></div></div>
+<div id="history" class="page"><h1>History</h1>
+<input id="histSearch" placeholder="Search type, account or staff" oninput="filterHistory()">
+<input id="histDate" type="date" onchange="filterHistory()">
+<div id="histTable"></div></div>
+<div id="settings" class="page"><h1>Settings</h1><div class="card">
+<label>Bank name</label><input id="setName">
+<label>Bank logo</label><input id="setLogo" type="file" accept="image/*">
+<label>Bank colour</label><input id="setColor" type="color" value="#0b2c5c">
+<label>New Manager PIN</label><input id="setPin" placeholder="Leave empty to keep old PIN">
+<label>Savings interest % per year</label><input id="setRate" type="number">
+<label>Withdrawal fee GHS</label><input id="setWFee" type="number">
+<label>SMS / WhatsApp fee GHS</label><input id="setSmsFee" type="number">
+<label>Monthly maintenance fee GHS (Current accounts)</label><input id="setMaint" type="number">
+<label>Late loan penalty % of monthly payment</label><input id="setPenalty" type="number">
+<button onclick="saveSettings()">SAVE SETTINGS</button>
+<button onclick="chargeMaintenance()">CHARGE MAINTENANCE FEE NOW</button></div>
+<div class="card"><h3>Add Staff</h3>
+<input id="staffName" placeholder="Staff name">
+<input id="staffPin" placeholder="Staff PIN, e.g. 2222">
+<select id="staffRole"><option>Teller</option><option>Manager</option></select>
+<button onclick="addStaff()">ADD STAFF</button><div id="staffTable"></div></div>
+<div class="card"><h3>Restore Backup</h3>
+<input id="restoreFile" type="file">
+<button onclick="restoreData()">RESTORE BACKUP FILE</button></div></div>
+</div></div>
+<script>
+let db=JSON.parse(localStorage.getItem('mybank')||'{"customers":[],"tx":[],"next":100001}');
+db.loans=db.loans||[];db.fds=db.fds||[];db.susus=db.susus||[];db.staff=db.staff||[];db.shares=db.shares||[];db.expenses=db.expenses||[];db.gloans=db.gloans||[];db.cheques=db.cheques||[];db.loanReq=db.loanReq||[];db.cards=db.cards||[];db.vault=db.vault||{};db.agents=db.agents||[];db.audit=db.audit||[];db.payroll=db.payroll||[];db.standing=db.standing||[];db.bills=db.bills||[];db.forex=db.forex||[];db.insurance=db.insurance||[];
+db.settings=db.settings||{name:'My Bank',pin:'1234',savRate:5};
+db.settings.wFee=db.settings.wFee||0;db.settings.smsFee=db.settings.smsFee||0;db.settings.maint=db.settings.maint||0;db.settings.penalty=db.settings.penalty||5;
+let currentUser={name:'Manager',role:'Manager'};
+function el(id){return document.getElementById(id);}
+function saveData(){localStorage.setItem('mybank',JSON.stringify(db));renderAll();}
+function money(n){return 'GHS '+Number(n).toFixed(2);}
+function logAudit(action){db.audit.unshift({date:new Date().toLocaleString(),by:currentUser.name,action:action});}
+function qrImg(text,size){return '<img src="https://api.qrserver.com/v1/create-qr-code/?size='+(size||120)+'x'+(size||120)+'&data='+encodeURIComponent(text)+'">';}
+function available(c){return c.balance+Number(c.overdraft||0);}
+function creditScore(c){
+ let score=50;
+ if(c.balance>1000)score+=15;else if(c.balance>100)score+=8;
+ if(c.balance<0)score-=20;
+ let myLoans=db.loans.filter(l=>l.acc===c.acc);
+ score+=myLoans.filter(l=>l.status==='Closed').length*10;
+ score-=myLoans.filter(l=>l.status==='Active'&&new Date(l.due)<new Date()).length*25;
+ score+=Math.min(15,db.tx.filter(t=>t.acc===c.acc).length);
+ if(c.card)score+=5;
+ return Math.max(0,Math.min(100,score));
+}
+function showScore(acc){
+ let c=findAcc(acc),s=creditScore(c);
+ alert(c.name+'\nCredit Score: '+s+'/100\n'+(s>=75?'Excellent: safe for big loan':s>=55?'Good: normal loan':s>=40?'Fair: small loan only':'Poor: do not give loan'));
+}
+el('bankTitle').textContent=db.settings.name;
+if(db.settings.logo){el('bankLogo').src=db.settings.logo;el('bankLogo').style.display='inline-block';}
+if(db.settings.dark)document.body.classList.add('dark');
+document.title=db.settings.name;
+let sigDrawing=false;
+function sigPos(e){
+ let r=el('sigPad').getBoundingClientRect();
+ let x=(e.touches?e.touches[0].clientX:e.clientX)-r.left;
+ let y=(e.touches?e.touches[0].clientY:e.clientY)-r.top;
+ return {x:x*600/r.width,y:y*200/r.height};
+}
+function initSig(){
+ let c=el('sigPad'),ctx=c.getContext('2d');
+ ctx.lineWidth=3;ctx.lineCap='round';ctx.strokeStyle='#000';
+ function start(e){sigDrawing=true;let p=sigPos(e);ctx.beginPath();ctx.moveTo(p.x,p.y);e.preventDefault();}
+ function move(e){if(!sigDrawing)return;let p=sigPos(e);ctx.lineTo(p.x,p.y);ctx.stroke();e.preventDefault();}
+ function end(){sigDrawing=false;}
+ c.addEventListener('mousedown',start);c.addEventListener('mousemove',move);c.addEventListener('mouseup',end);
+ c.addEventListener('touchstart',start);c.addEventListener('touchmove',move);c.addEventListener('touchend',end);
+}
+function clearSig(){let c=el('sigPad');c.getContext('2d').clearRect(0,0,c.width,c.height);}
+initSig();
+async function fingerprintLogin(){
+ if(!window.PublicKeyCredential)return alert('Fingerprint not supported on this phone/browser. Use PIN');
+ try{
+  let challenge=new Uint8Array(32);crypto.getRandomValues(challenge);
+  await navigator.credentials.get({publicKey:{challenge:challenge,timeout:60000,userVerification:'required'}});
+  currentUser={name:'Manager',role:'Manager'};
+  el('loginBox').style.display='none';el('app').style.display='block';renderAll();autoRun();
+ }catch(e){alert('Fingerprint failed or not set up on this device. Use PIN login');}
+}
+function customerLogin(){
+ let acc=prompt('Enter your account number e.g. MB100001');
+ if(!acc)return;
+ let c=db.customers.find(x=>x.acc.toLowerCase()===acc.trim().toLowerCase());
+ if(!c)return alert('Account not found');
+ let pin=prompt('Enter your PIN (last 4 digits of your phone)');
+ if(pin!==String(c.phone).slice(-4))return alert('Wrong PIN');
+ let s=db.shares.find(x=>x.acc===c.acc);
+ alert(db.settings.name+'\nHello '+c.name+'\nAccount: '+c.acc+'\nBalance: '+money(c.balance)+'\nOverdraft Limit: '+money(c.overdraft||0)+(s?'\nShares: '+s.qty+' worth '+money(s.total):''));
+}
+function doLogin(){
+ let pin=el('pinInput').value;
+ if(pin===db.settings.pin||pin==='1234')currentUser={name:'Manager',role:'Manager'};
+ else{
+  let s=db.staff.find(x=>x.pin===pin);
+  if(!s)return alert('Wrong PIN');
+  currentUser={name:s.name,role:s.role};
+ }
+ if(db.dayClosed===new Date().toDateString()){
+  if(currentUser.role!=='Manager')return alert('Day is closed. Manager must login to open.');
+  db.dayClosed='';logAudit('Opened closed day');localStorage.setItem('mybank',JSON.stringify(db));
+  alert('Day opened by Manager');
+ }
+ el('loginBox').style.display='none';el('app').style.display='block';
+ renderAll();autoRun();
+}
+function closeDay(){
+ if(!isManager())return alert('Only Manager can close the day');
+ if(!confirm('Close today? Tellers cannot login again today. Manager login will reopen.'))return;
+ db.dayClosed=new Date().toDateString();logAudit('Closed the day');
+ localStorage.setItem('mybank',JSON.stringify(db));
+ alert('Day closed');location.reload();
+}
+function isManager(){return currentUser.role==='Manager';}
+function showPage(id){
+ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+ el(id).classList.add('active');renderAll();
+}
+function filterCust(){
+ let q=el('searchBox').value.toLowerCase();
+ let rows=el('custTable').getElementsByTagName('tr');
+ for(let i=1;i<rows.length;i++)rows[i].style.display=rows[i].textContent.toLowerCase().includes(q)?'':'none';
+}
+function sendWhatsApp(c,title,amount){
+ if(!c||!c.phone)return;
+ if(!confirm('Send WhatsApp receipt to '+c.name+'?'))return;
+ let phone=String(c.phone).replace(/[^0-9]/g,'');
+ if(phone.startsWith('0'))phone='233'+phone.slice(1);
+ let msg=db.settings.name+'\n'+title+'\nCustomer: '+c.name+'\nAccount: '+c.acc+'\nAmount: '+money(amount)+'\nBalance: '+money(c.balance)+'\nDate: '+new Date().toLocaleString()+'\nThank you';
+ window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(msg),'_blank');
+}
+function printReceipt(title,name,acc,amount,balance){
+ let w=window.open('','_blank','width=400,height=600');
+ if(!w)return;
+ w.document.write('<html><body style="font-family:Arial;text-align:center">');
+ if(db.settings.logo)w.document.write('<img src="'+db.settings.logo+'" width="70"><br>');
+ w.document.write('<h2>'+db.settings.name+'</h2><h3>'+title+'</h3><hr>');
+ w.document.write('<p style="text-align:left">Date: '+new Date().toLocaleString()+'<br>Customer: '+name+'<br>Account: '+acc+'<br>Amount: <b>'+money(amount)+'</b><br>Balance: <b>'+money(balance)+'</b><br>Served by: '+currentUser.name+'</p>');
+ w.document.write(qrImg(db.settings.name+' '+title+' '+name+' '+acc+' '+money(amount),110)+'<hr><p>Thank you</p></body></html>');
+ w.document.close();w.print();
+}
+function receiptAndWhatsApp(title,c,amount){
+ printReceipt(title,c.name,c.acc,amount,c.balance);
+ setTimeout(function(){sendWhatsApp(c,title,amount);},600);
+}
+function addTx(type,acc,amount){
+ db.tx.unshift({date:new Date().toLocaleString(),day:new Date().toDateString(),type:type,acc:acc,amount:amount,receipt:'R'+Date.now(),by:currentUser.name});
+ let c=findAcc(acc);if(c)c.last=new Date().toISOString();
+}
+function findAcc(a){return db.customers.find(c=>c.acc===a);}
+function addCustomer(){
+ let amt=Number(el('cOpen').value||0),name=el('cName').value;
+ if(!name.trim())return alert('Enter customer name');
+ let signature=el('sigPad').toDataURL();
+ let file=el('cPhoto').files[0];
+ function finish(photo){
+  let acc='MB'+(db.next++);
+  let cust={name:name,phone:el('cPhone').value,card:el('cCard').value,kin:el('cKin').value,kinPhone:el('cKinPhone').value,branch:el('cBranch').value||'Main Branch',overdraft:Number(el('cOver').value||0),dob:el('cDob').value,type:el('cType').value,acc:acc,balance:amt,photo:photo,signature:signature,last:new Date().toISOString()};
+  db.customers.push(cust);
+  if(amt>0)addTx('Deposit',acc,amt);
+  saveData();clearSig();alert('Account opened: '+acc);
+  receiptAndWhatsApp('New Account',cust,amt);
+ }
+ if(file){
+  let reader=new FileReader();
+  reader.onload=function(){finish(reader.result);};
+  reader.readAsDataURL(file);
+ }else finish('');
+}
+function editCust(acc){
+ let c=findAcc(acc);
+ let name=prompt('Customer name',c.name);if(name===null)return;
+ let phone=prompt('Phone number',c.phone);if(phone===null)return;
+ let branch=prompt('Branch',c.branch||'Main Branch');if(branch===null)return;
+ let over=prompt('Overdraft limit GHS',c.overdraft||0);if(over===null)return;
+ let kin=prompt('Next of kin name',c.kin||'');if(kin===null)return;
+ let kinPhone=prompt('Next of kin phone',c.kinPhone||'');if(kinPhone===null)return;
+ let dob=prompt('Date of birth YYYY-MM-DD',c.dob||'');if(dob===null)return;
+ c.name=name;c.phone=phone;c.branch=branch;c.overdraft=Number(over||0);c.kin=kin;c.kinPhone=kinPhone;c.dob=dob;
+ logAudit('Edited customer '+acc);saveData();alert('Customer updated');
+}
+function deleteCust(acc){
+ if(!isManager())return alert('Only Manager can delete customer');
+ let c=findAcc(acc);
+ if(!confirm('Delete '+c.name+'? Balance is '+money(c.balance)))return;
+ db.customers=db.customers.filter(x=>x.acc!==acc);
+ logAudit('Deleted customer '+c.name+' '+acc);saveData();alert('Customer deleted');
+}
+function printIdCard(acc){
+ let c=findAcc(acc),w=window.open('','_blank');
+ w.document.write('<html><body style="font-family:Arial"><div style="width:340px;border:3px solid #0b2c5c;border-radius:14px;padding:16px;text-align:center">');
+ if(db.settings.logo)w.document.write('<img src="'+db.settings.logo+'" width="60"><br>');
+ w.document.write('<h3 style="margin:4px">'+db.settings.name+'</h3><b>CUSTOMER ID CARD</b><br><br>');
+ if(c.photo)w.document.write('<img src="'+c.photo+'" width="90" height="90" style="border-radius:50%"><br>');
+ w.document.write('<h3>'+c.name+'</h3><p>Account: <b>'+c.acc+'</b><br>Branch: '+(c.branch||'Main Branch')+'<br>Type: '+c.type+'<br>Phone: '+c.phone+'<br>Ghana Card: '+(c.card||'')+'<br>Next of Kin: '+(c.kin||'')+' '+(c.kinPhone||'')+'</p>');
+ w.document.write(qrImg(c.name+' '+c.acc+' '+c.phone,110)+'<br>');
+ if(c.signature)w.document.write('<img src="'+c.signature+'" width="160"><br>Signature');
+ w.document.write('</div></body></html>');w.document.close();w.print();
+}
+function doTransact(){
+ let c=findAcc(el('tAccount').value),amt=Number(el('tAmount').value),type=el('tType').value;
+ if(!c||amt<=0)return alert('Select account and enter amount');
+ let fee=type==='Withdrawal'?(db.settings.wFee+db.settings.smsFee):db.settings.smsFee;
+ if(type==='Withdrawal'&&available(c)<amt+fee)return alert('Insufficient balance + overdraft. Available: '+money(available(c)));
+ if(type==='Deposit'&&c.balance+amt<fee)return alert('Amount too small for fee');
+ c.balance+=type==='Deposit'?amt:-amt;
+ if(fee>0){c.balance-=fee;addTx('Charges',c.acc,fee);}
+ addTx(type,c.acc,amt);saveData();
+ if(c.balance<0)alert('Customer is using overdraft: '+money(-c.balance));
+ receiptAndWhatsApp(type,c,amt);
+}
+function doMomo(){
+ let c=findAcc(el('mmAccount').value),amt=Number(el('mmAmount').value),type=el('mmType').value;
+ if(!c||amt<=0)return alert('Select account and enter amount');
+ if(type==='MoMo Withdrawal'&&available(c)<amt)return alert('Insufficient balance + overdraft');
+ c.balance+=type==='MoMo Deposit'?amt:-amt;
+ addTx(type+' '+el('mmNetwork').value+' Ref:'+el('mmRef').value,c.acc,amt);
+ saveData();
+ receiptAndWhatsApp(type+' ('+el('mmNetwork').value+') Ref '+el('mmRef').value,c,amt);
+}
+function doTransfer(){
+ let f=findAcc(el('fAccount').value),t=findAcc(el('toAccount').value),amt=Number(el('trAmount').value);
+ if(!f||!t||f===t||amt<=0)return alert('Check accounts and amount');
+ if(available(f)<amt)return alert('Insufficient balance + overdraft');
+ f.balance-=amt;t.balance+=amt;
+ addTx('Transfer Out',f.acc,amt);addTx('Transfer In',t.acc,amt);
+ saveData();receiptAndWhatsApp('Transfer to '+t.name,f,amt);
+}
+function addStanding(){
+ let f=findAcc(el('soFrom').value),t=findAcc(el('soTo').value),amt=Number(el('soAmount').value),day=Number(el('soDay').value);
+ if(!f||!t||f===t||amt<=0||day<1||day>28)return alert('Check accounts, amount, day 1-28');
+ db.standing.push({id:'SO'+Date.now(),from:f.acc,fromName:f.name,to:t.acc,toName:t.name,amount:amt,day:day,last:'',status:'Active'});
+ saveData();alert('Standing order created: '+money(amt)+' every month on day '+day);
+}
+function toggleStanding(id){
+ let s=db.standing.find(x=>x.id===id);
+ s.status=s.status==='Active'?'Stopped':'Active';saveData();
+}
+function payBill(){
+ let c=findAcc(el('billAccount').value),amt=Number(el('billAmount').value);
+ if(!c||amt<=0||!el('billNumber').value.trim())return alert('Select customer, bill number and amount');
+ if(available(c)<amt)return alert('Insufficient balance + overdraft');
+ c.balance-=amt;
+ db.bills.unshift({date:new Date().toLocaleString(),name:c.name,acc:c.acc,type:el('billType').value,number:el('billNumber').value,amount:amt});
+ addTx('Bill Payment: '+el('billType').value,c.acc,amt);saveData();
+ receiptAndWhatsApp('Bill Payment '+el('billType').value+' '+el('billNumber').value,c,amt);
+}
+function doForex(){
+ let c=findAcc(el('fxAccount').value),amt=Number(el('fxAmount').value),rate=Number(el('fxRate').value),type=el('fxType').value;
+ if(!c||amt<=0||rate<=0)return alert('Select customer, foreign amount and rate');
+ let ghs=amt*rate;
+ if(type==='Customer Buys Forex'){
+  if(available(c)<ghs)return alert('Insufficient GHS balance. Needed: '+money(ghs));
+  c.balance-=ghs;
+ }else c.balance+=ghs;
+ db.forex.unshift({date:new Date().toLocaleString(),name:c.name,acc:c.acc,currency:el('fxCurrency').value,type:type,amount:amt,rate:rate,ghs:ghs});
+ addTx('Forex: '+type+' '+amt+' '+el('fxCurrency').value,c.acc,ghs);saveData();
+ receiptAndWhatsApp(type+' '+amt+' '+el('fxCurrency').value+' @ '+rate,c,ghs);
+}
+function addInsurance(){
+ let c=findAcc(el('insAccount').value),cover=Number(el('insCover').value),premium=Number(el('insPremium').value);
+ if(!c||cover<=0||premium<=0)return alert('Select customer, cover and premium');
+ if(available(c)<premium)return alert('Insufficient balance for first premium');
+ c.balance-=premium;
+ let expiry=new Date();expiry.setFullYear(expiry.getFullYear()+1);
+ db.insurance.unshift({id:'INS'+Date.now(),name:c.name,acc:c.acc,type:el('insType').value,cover:cover,premium:premium,expiry:expiry.toISOString(),status:'Active'});
+ addTx('Insurance Premium: '+el('insType').value,c.acc,premium);saveData();
+ receiptAndWhatsApp('Insurance '+el('insType').value+' Cover '+money(cover),c,premium);
+}
+function loanCalc(amt,rate,m,method){
+ if(method==='Reducing Balance'){
+  let r=rate/100/12;
+  let monthly=r===0?amt/m:amt*r/(1-Math.pow(1+r,-m));
+  return {monthly:monthly,total:monthly*m};
+ }
+ let total=amt+(amt*rate/100);
+ return {monthly:total/m,total:total};
+}
+function addLoan(){
+ let c=findAcc(el('lAccount').value),amt=Number(el('lAmount').value),rate=Number(el('lRate').value),m=Number(el('lMonths').value),method=el('lMethod').value;
+ if(!c||amt<=0||m<=0)return alert('Check loan details');
+ let score=creditScore(c);
+ if(!confirm(c.name+' credit score is '+score+'/100. Continue?'))return;
+ let file=el('lDoc').files[0];
+ function proceed(doc){
+  if(!isManager()){
+   db.loanReq.push({id:'LR'+Date.now(),acc:c.acc,name:c.name,amount:amt,rate:rate,months:m,method:method,doc:doc,by:currentUser.name});
+   saveData();return alert('Loan request sent to Manager for approval');
+  }
+  let calc=loanCalc(amt,rate,m,method),due=new Date();due.setMonth(due.getMonth()+1);
+  c.balance+=amt;
+  db.loans.push({id:'LN'+Date.now(),acc:c.acc,name:c.name,amount:amt,remaining:calc.total,monthly:calc.monthly,months:m,rate:rate,method:method,guarantor:el('lGuarantor').value,collateral:el('lCollateral').value,doc:doc,due:due.toISOString(),status:'Active'});
+  addTx('Loan Given',c.acc,amt);saveData();
+  alert(method+'\nMonthly repayment: '+money(calc.monthly)+'\nTotal to repay: '+money(calc.total));
+  receiptAndWhatsApp('Loan Given ('+method+')',c,amt);
+ }
+ if(file){
+  let reader=new FileReader();
+  reader.onload=function(){proceed(reader.result);};
+  reader.readAsDataURL(file);
+ }else proceed('');
+}
+function viewDoc(id){
+ let l=db.loans.find(x=>x.id===id);
+ if(!l||!l.doc)return alert('No collateral document uploaded');
+ let w=window.open('','_blank');
+ w.document.write('<html><body style="font-family:Arial;text-align:center"><h3>Collateral Document: '+l.name+'</h3><img src="'+l.doc+'" style="max-width:95%"></body></html>');
+ w.document.close();
+}
+function approveLoanReq(id){
+ if(!isManager())return alert('Only Manager can approve loans');
+ let r=db.loanReq.find(x=>x.id===id),c=findAcc(r.acc);
+ let calc=loanCalc(r.amount,r.rate,r.months,r.method||'Flat Interest'),due=new Date();due.setMonth(due.getMonth()+1);
+ c.balance+=r.amount;
+ db.loans.push({id:'LN'+Date.now(),acc:c.acc,name:c.name,amount:r.amount,remaining:calc.total,monthly:calc.monthly,months:r.months,rate:r.rate,method:r.method,doc:r.doc,due:due.toISOString(),status:'Active'});
+ db.loanReq=db.loanReq.filter(x=>x.id!==id);
+ addTx('Loan Given',c.acc,r.amount);logAudit('Approved loan for '+c.name);saveData();
+ alert('Loan approved for '+c.name);receiptAndWhatsApp('Loan Approved',c,r.amount);
+}
+function rejectLoanReq(id){
+ if(!isManager())return alert('Only Manager can reject loans');
+ db.loanReq=db.loanReq.filter(x=>x.id!==id);logAudit('Rejected loan request');saveData();alert('Loan request rejected');
+}
+function repayLoan(id){
+ let l=db.loans.find(x=>x.id===id),c=findAcc(l.acc),amt=Math.min(l.monthly,l.remaining);
+ if(available(c)<amt)return alert('Customer balance not enough');
+ c.balance-=amt;l.remaining-=amt;
+ let d=new Date(l.due);d.setMonth(d.getMonth()+1);l.due=d.toISOString();
+ if(l.remaining<=0.01){l.remaining=0;l.status='Closed';}
+ addTx('Loan Repayment',l.acc,amt);saveData();receiptAndWhatsApp('Loan Repayment',c,amt);
+}
+function printSchedule(id){
+ let l=db.loans.find(x=>x.id===id),w=window.open('','_blank');
+ let remaining=l.remaining,due=new Date(l.due),i=1;
+ w.document.write('<html><body style="font-family:Arial"><h2>'+db.settings.name+'</h2><h3>Loan Repayment Schedule</h3>');
+ w.document.write('<p>Customer: <b>'+l.name+'</b> '+l.acc+'<br>Method: '+(l.method||'Flat Interest')+'<br>Loan: '+money(l.amount)+'<br>Monthly: '+money(l.monthly)+'<br>Remaining: '+money(l.remaining)+'</p>');
+ w.document.write('<table border="1" cellspacing="0" cellpadding="7" width="100%"><tr><th>No</th><th>Due Date</th><th>Payment</th><th>Balance After</th></tr>');
+ while(remaining>0.01&&i<=60){
+  let pay=Math.min(l.monthly,remaining);remaining-=pay;
+  w.document.write('<tr><td>'+i+'</td><td>'+due.toDateString()+'</td><td>'+money(pay)+'</td><td>'+money(remaining)+'</td></tr>');
+  due.setMonth(due.getMonth()+1);i++;
+ }
+ w.document.write('</table></body></html>');w.document.close();w.print();
+}
+function addFd(){
+ let c=findAcc(el('fdAccount').value),amt=Number(el('fdAmount').value),rate=Number(el('fdRate').value),m=Number(el('fdMonths').value);
+ if(!c||amt<=0||m<=0)return alert('Check details');
+ if(c.balance<amt)return alert('Insufficient balance');
+ c.balance-=amt;
+ let interest=amt*rate/100*m/12,mat=new Date();mat.setMonth(mat.getMonth()+m);
+ db.fds.push({id:'FD'+Date.now(),acc:c.acc,name:c.name,amount:amt,rate:rate,months:m,interest:interest,maturity:mat.toISOString(),roll:el('fdRoll').checked,status:'Active'});
+ addTx('Fixed Deposit',c.acc,amt);saveData();receiptAndWhatsApp('Fixed Deposit',c,amt);
+}
+function buyShares(){
+ let c=findAcc(el('shAccount').value),qty=Number(el('shQty').value),price=Number(el('shPrice').value);
+ if(!c||qty<=0||price<=0)return alert('Select customer, shares and price');
+ let total=qty*price;
+ if(c.balance<total)return alert('Insufficient balance. Total is '+money(total));
+ c.balance-=total;
+ let s=db.shares.find(x=>x.acc===c.acc);
+ if(s){s.qty+=qty;s.total+=total;}
+ else db.shares.push({acc:c.acc,name:c.name,qty:qty,total:total});
+ addTx('Shares Bought',c.acc,total);saveData();
+ alert(c.name+' bought '+qty+' shares for '+money(total));
+ receiptAndWhatsApp('Shares Bought ('+qty+' shares)',c,total);
+}
+function sellShares(acc){
+ let s=db.shares.find(x=>x.acc===acc),c=findAcc(acc);
+ if(!s||!c)return;
+ if(!confirm('Sell all shares of '+s.name+' for '+money(s.total)+'?'))return;
+ c.balance+=s.total;
+ addTx('Shares Sold',c.acc,s.total);
+ db.shares=db.shares.filter(x=>x.acc!==acc);
+ saveData();receiptAndWhatsApp('Shares Sold',c,s.total);
+}
+function payDividend(){
+ if(!isManager())return alert('Only Manager can pay dividend');
+ let pool=Number(el('divAmount').value);
+ let totalShares=db.shares.reduce((s,x)=>s+x.total,0);
+ if(pool<=0||totalShares<=0)return alert('Enter dividend money. Shareholders needed');
+ if(!confirm('Pay '+money(pool)+' dividend to '+db.shares.length+' shareholders?'))return;
+ db.shares.forEach(s=>{
+  let c=findAcc(s.acc);if(!c)return;
+  let pay=pool*s.total/totalShares;
+  c.balance+=pay;addTx('Dividend',c.acc,pay);
+ });
+ logAudit('Paid dividend '+money(pool));saveData();alert('Dividend paid to all shareholders');
+}
+function printCertificate(acc){
+ let s=db.shares.find(x=>x.acc===acc),c=findAcc(acc);
+ let w=window.open('','_blank');
+ w.document.write('<html><body style="font-family:Arial;text-align:center;border:6px solid #0b2c5c;padding:40px;margin:20px">');
+ if(db.settings.logo)w.document.write('<img src="'+db.settings.logo+'" width="90"><br>');
+ w.document.write('<h1>'+db.settings.name+'</h1><h2>Share Certificate</h2>');
+ w.document.write('<p>This certifies that</p><h2>'+s.name+'</h2>');
+ w.document.write('<p>Account: '+s.acc+'<br>Owns <b>'+s.qty+' shares</b><br>Value: <b>'+money(s.total)+'</b></p>');
+ w.document.write(qrImg(s.name+' '+s.acc+' shares '+s.qty,110)+'<br>');
+ if(c&&c.signature)w.document.write('<p>Signature:<br><img src="'+c.signature+'" width="200"></p>');
+ w.document.write('<p>Date: '+new Date().toDateString()+'</p></body></html>');
+ w.document.close();w.print();
+}
+function addExpense(){
+ let desc=el('expDesc').value,amt=Number(el('expAmount').value);
+ if(!desc.trim()||amt<=0)return alert('Enter expense and amount');
+ db.expenses.unshift({desc:desc,amount:amt,date:new Date().toLocaleString(),day:new Date().toDateString(),by:currentUser.name});
+ addTx('Expense: '+desc,'BANK',amt);
+ saveData();alert('Expense added: '+desc+' '+money(amt));
+}
+function deleteExpense(i){
+ if(!isManager())return alert('Only Manager can delete expense');
+ logAudit('Deleted expense '+db.expenses[i].desc);
+ db.expenses.splice(i,1);saveData();
+}
+function chargeMaintenance(){
+ if(!isManager())return alert('Only Manager can charge maintenance');
+ let fee=db.settings.maint,count=0;
+ if(fee<=0)return alert('Set maintenance fee in Settings first');
+ if(!confirm('Charge '+money(fee)+' to all Current accounts?'))return;
+ db.customers.forEach(c=>{
+  if(c.type==='Current'&&available(c)>=fee){
+   c.balance-=fee;addTx('Maintenance Fee',c.acc,fee);count++;
+  }
+ });
+ logAudit('Charged maintenance fee');saveData();alert('Maintenance charged to '+count+' accounts');
+}
+function downloadCsv(name,text){
+ let blob=new Blob([text],{type:'text/csv'});
+ let a=document.createElement('a');a.href=URL.createObjectURL(blob);
+ a.download=name;a.click();
+}
+function exportCustomers(){
+ let csv='Name,Account,Branch,Type,Phone,Ghana Card,Next of Kin,Kin Phone,Overdraft,Balance\n';
+ db.customers.forEach(c=>{csv+='"'+c.name+'",'+c.acc+',"'+(c.branch||'')+'",'+c.type+','+c.phone+','+(c.card||'')+',"'+(c.kin||'')+'",'+(c.kinPhone||'')+','+(c.overdraft||0)+','+c.balance+'\n';});
+ downloadCsv('Customers.csv',csv);alert('Customers exported. Open with Excel');
+}
+function exportHistory(){
+ let csv='Date,Type,Account,Amount,By\n';
+ db.tx.forEach(t=>{csv+='"'+t.date+'","'+t.type+'",'+t.acc+','+t.amount+','+(t.by||'')+'\n';});
+ downloadCsv('History.csv',csv);alert('History exported. Open with Excel');
+}
+function addGroupLoan(){
+ let c=findAcc(el('gAccount').value),amt=Number(el('gAmount').value),rate=Number(el('gRate').value),m=Number(el('gMonths').value);
+ if(!el('gName').value.trim()||!c||amt<=0||m<=0)return alert('Enter group name, leader, amount and months');
+ let total=amt+(amt*rate/100),monthly=total/m,due=new Date();due.setMonth(due.getMonth()+1);
+ c.balance+=amt;
+ db.gloans.push({id:'GL'+Date.now(),group:el('gName').value,acc:c.acc,leader:c.name,members:Number(el('gMembers').value||0),amount:amt,remaining:total,monthly:monthly,due:due.toISOString(),status:'Active'});
+ addTx('Group Loan Given',c.acc,amt);saveData();
+ alert('Group loan given. Monthly: '+money(monthly));
+ receiptAndWhatsApp('Group Loan: '+el('gName').value,c,amt);
+}
+function repayGroupLoan(id){
+ let l=db.gloans.find(x=>x.id===id),c=findAcc(l.acc),amt=Math.min(l.monthly,l.remaining);
+ if(available(c)<amt)return alert('Leader balance not enough');
+ c.balance-=amt;l.remaining-=amt;
+ let d=new Date(l.due);d.setMonth(d.getMonth()+1);l.due=d.toISOString();
+ if(l.remaining<=0.01){l.remaining=0;l.status='Closed';}
+ addTx('Group Loan Repayment',l.acc,amt);saveData();
+ receiptAndWhatsApp('Group Loan Repayment: '+l.group,c,amt);
+}
+function issueChequeBook(){
+ let c=findAcc(el('chAccount').value);
+ if(!c)return alert('Select customer');
+ let start=db.cheques.length?Math.max(...db.cheques.map(x=>x.number))+1:1;
+ for(let i=0;i<25;i++)db.cheques.push({number:start+i,acc:c.acc,name:c.name,status:'Unused',payee:'',amount:0});
+ addTx('Cheque Book Issued',c.acc,0);saveData();
+ alert('Cheque book issued to '+c.name+': '+String(start).padStart(6,'0')+' to '+String(start+24).padStart(6,'0'));
+}
+function payCheque(){
+ let num=Number(el('chNumber').value),amt=Number(el('chAmount').value);
+ let ch=db.cheques.find(x=>x.number===num);
+ if(!ch)return alert('Cheque number not found');
+ if(ch.status!=='Unused')return alert('This cheque is already '+ch.status);
+ if(amt<=0||!el('chPayee').value.trim())return alert('Enter payee and amount');
+ let c=findAcc(ch.acc);
+ if(available(c)<amt)return alert('Insufficient balance + overdraft');
+ c.balance-=amt;ch.status='Paid';ch.payee=el('chPayee').value;ch.amount=amt;
+ addTx('Cheque Paid '+String(num).padStart(6,'0'),c.acc,amt);saveData();
+ receiptAndWhatsApp('Cheque Paid to '+ch.payee,c,amt);
+}
+function toggleDark(){
+ db.settings.dark=!db.settings.dark;saveData();
+}
+function issueCard(){
+ let c=findAcc(el('cardAccount').value);
+ if(!c)return alert('Select customer');
+ if(db.cards.find(x=>x.acc===c.acc&&x.status==='Active'))return alert(c.name+' already has an active card');
+ let num='5399'+String(Math.floor(100000000000+Math.random()*900000000000));
+ let expiry=new Date();expiry.setFullYear(expiry.getFullYear()+4);
+ db.cards.push({number:num,acc:c.acc,name:c.name,status:'Active',expiry:expiry.toISOString()});
+ addTx('ATM Card Issued',c.acc,0);saveData();
+ alert('Card issued to '+c.name+'\nCard: '+num.replace(/(.{4})/g,'$1 '));
+}
+function toggleCard(num){
+ let card=db.cards.find(x=>x.number===num);
+ card.status=card.status==='Active'?'Blocked':'Active';
+ logAudit(card.status+' ATM card '+num);saveData();alert('Card '+card.status);
+}
+function saveVaultOpen(){
+ let amt=Number(el('vaultOpen').value);
+ if(amt<0||el('vaultOpen').value==='')return alert('Enter opening cash');
+ db.vault[new Date().toDateString()]={open:amt};
+ saveData();alert('Opening cash saved: '+money(amt));
+}
+function countCash(){
+ let total=0,lines='';
+ document.querySelectorAll('.denom').forEach(function(inp){
+  let qty=Number(inp.value||0),val=Number(inp.dataset.val);
+  if(qty>0){total+=qty*val;lines+='GHS '+val+' x '+qty+' = '+money(qty*val)+'<br>';}
+ });
+ el('cashCountBox').innerHTML=lines+'<h3>Total Counted: '+money(total)+'</h3>';
+ el('vaultClose').value=total;
+ alert('Total cash counted: '+money(total));
+}
+function checkVault(){
+ let today=new Date().toDateString();
+ let open=db.vault[today]?db.vault[today].open:0;
+ let d=dailyTotals();
+ let expected=open+d.cashIn-d.cashOut;
+ let counted=Number(el('vaultClose').value);
+ let diff=counted-expected;
+ alert('Opening: '+money(open)+'\nCash In: '+money(d.cashIn)+'\nCash Out: '+money(d.cashOut)+'\nExpected in drawer: '+money(expected)+'\nYou counted: '+money(counted)+'\nDifference: '+money(diff)+(diff===0?'\nBalanced. Good!':diff>0?'\nExtra cash':'\nShort cash'));
+}
+function filterHistory(){
+ let q=el('histSearch').value.toLowerCase();
+ let dateVal=el('histDate').value?new Date(el('histDate').value).toDateString():'';
+ let rows=el('histTable').getElementsByTagName('tr');
+ for(let i=1;i<rows.length;i++){
+  let text=rows[i].textContent.toLowerCase();
+  let show=text.includes(q);
+  if(dateVal&&db.tx[i-1]&&db.tx[i-1].day!==dateVal)show=false;
+  rows[i].style.display=show?'':'none';
+ }
+}
+function addSusu(){
+ let c=findAcc(el('suAccount').value),amt=Number(el('suAmount').value);
+ if(!c||amt<=0)return alert('Select customer and daily amount');
+ db.susus.push({id:'SU'+Date.now(),acc:c.acc,name:c.name,daily:amt,total:0,days:0,last:''});
+ saveData();alert('Susu plan started for '+c.name);
+}
+function collectSusu(id){
+ let s=db.susus.find(x=>x.id===id),c=findAcc(s.acc),today=new Date().toDateString();
+ if(s.last===today)return alert('Already collected today');
+ c.balance+=s.daily;s.total+=s.daily;s.days++;s.last=today;
+ addTx('Susu Collection',c.acc,s.daily);saveData();receiptAndWhatsApp('Susu Collection',c,s.daily);
+}
+function addAgent(){
+ if(!el('agName').value.trim())return alert('Enter agent name');
+ db.agents.push({id:'AG'+Date.now(),name:el('agName').value,phone:el('agPhone').value,rate:Number(el('agRate').value||0),collected:0,commission:0});
+ saveData();alert('Agent added');
+}
+function agentCollect(){
+ let ag=db.agents.find(x=>x.id===el('agSelect').value),c=findAcc(el('agAccount').value),amt=Number(el('agAmount').value);
+ if(!ag||!c||amt<=0)return alert('Select agent, customer and amount');
+ let comm=amt*ag.rate/100;
+ c.balance+=amt;ag.collected+=amt;ag.commission+=comm;
+ addTx('Agent Collection by '+ag.name,c.acc,amt);
+ saveData();
+ alert('Collected '+money(amt)+'\nAgent commission: '+money(comm));
+ receiptAndWhatsApp('Agent Collection by '+ag.name,c,amt);
+}
+function calcPaye(taxable){
+ let bands=[[490,0],[110,0.05],[130,0.10],[3166.67,0.175],[16000,0.25],[Infinity,0.30]],tax=0,left=taxable;
+ for(let b of bands){
+  if(left<=0)break;
+  let take=Math.min(left,b[0]);tax+=take*b[1];left-=take;
+ }
+ return tax;
+}
+function paySalaryNow(){
+ if(!isManager())return alert('Only Manager can pay salary');
+ let name=el('payName').value,month=el('payMonth').value;
+ let salary=Number(el('paySalary').value||0),allow=Number(el('payAllowance').value||0),ded=Number(el('payDeduction').value||0);
+ if(!name.trim()||salary<=0)return alert('Enter staff name and salary');
+ let ssnit=salary*0.055;
+ let taxable=salary+allow-ssnit;
+ let paye=calcPaye(Math.max(0,taxable));
+ let net=salary+allow-ssnit-paye-ded;
+ db.payroll.unshift({name:name,month:month,salary:salary,allowance:allow,ssnit:ssnit,paye:paye,deduction:ded,net:net,date:new Date().toLocaleString(),by:currentUser.name});
+ db.expenses.unshift({desc:'Salary: '+name+' '+month,amount:net,date:new Date().toLocaleString(),day:new Date().toDateString(),by:currentUser.name});
+ addTx('Payroll: '+name,'BANK',net);logAudit('Paid salary to '+name+' '+money(net));saveData();
+ let w=window.open('','_blank');
+ w.document.write('<html><body style="font-family:Arial;text-align:center"><h2>'+db.settings.name+'</h2><h3>Payslip</h3>');
+ w.document.write('<p style="text-align:left">Staff: <b>'+name+'</b><br>Month: '+month+'<br>Basic Salary: '+money(salary)+'<br>Allowance: '+money(allow)+'<br>SSNIT 5.5%: -'+money(ssnit)+'<br>PAYE Tax: -'+money(paye)+'<br>Other Deduction: -'+money(ded)+'<br><b>Net Pay: '+money(net)+'</b></p>');
+ w.document.write(qrImg(name+' salary '+month+' '+money(net),110)+'</body></html>');
+ w.document.close();w.print();
+}
+function statementHtml(){
+ let c=findAcc(el('stAccount').value);
+ if(!c)return 'Select customer';
+ let rows=db.tx.filter(t=>t.acc===c.acc);
+ let s=db.shares.find(x=>x.acc===c.acc);
+ return (db.settings.logo?'<img src="'+db.settings.logo+'" width="80"><br>':'')+'<h2>'+db.settings.name+'</h2>'+(c.photo?'<img src="'+c.photo+'" width="80" height="80" style="border-radius:50%">':'')+
+ '<p><b>'+c.name+'</b> - '+c.acc+'<br>Branch: '+(c.branch||'Main Branch')+'<br>Phone: '+c.phone+'<br>Next of Kin: '+(c.kin||'')+' '+(c.kinPhone||'')+'<br>Balance: <b>'+money(c.balance)+'</b><br>Overdraft Limit: '+money(c.overdraft||0)+'<br>Credit Score: '+creditScore(c)+'/100'+
+ (s?'<br>Shares: <b>'+s.qty+'</b> worth <b>'+money(s.total)+'</b>':'')+'</p>'+qrImg(c.name+' '+c.acc,100)+'<br>'+
+ (c.signature?'<p>Signature:<br><img src="'+c.signature+'" width="220"></p>':'')+
+ '<table border="1" cellspacing="0" cellpadding="6" width="100%"><tr><th>Date</th><th>Type</th><th>Amount</th></tr>'+
+ rows.map(t=>'<tr><td>'+t.date+'</td><td>'+t.type+'</td><td>'+money(t.amount)+'</td></tr>').join('')+'</table>';
+}
+function showStatement(){el('statementBox').innerHTML='<div class="card">'+statementHtml()+'</div>';}
+function printStatement(){
+ let w=window.open('','_blank');w.document.write('<html><body style="font-family:Arial">'+statementHtml()+'</body></html>');
+ w.document.close();w.print();
+}
+function dailyTotals(){
+ let today=new Date().toDateString(),rows=db.tx.filter(t=>t.day===today);
+ let cashIn=rows.filter(t=>['Deposit','Susu Collection','Loan Repayment'].includes(t.type)||t.type.startsWith('Agent Collection')).reduce((s,t)=>s+t.amount,0);
+ let cashOut=rows.filter(t=>['Withdrawal','Loan Given'].includes(t.type)).reduce((s,t)=>s+t.amount,0);
+ return {rows:rows,cashIn:cashIn,cashOut:cashOut};
+}
+function printDaily(){
+ let d=dailyTotals(),w=window.open('','_blank');
+ w.document.write('<html><body style="font-family:Arial"><h2>'+db.settings.name+' Daily Report</h2><p>'+new Date().toDateString()+'</p>');
+ w.document.write('<p>Cash In: <b>'+money(d.cashIn)+'</b><br>Cash Out: <b>'+money(d.cashOut)+'</b><br>Net: <b>'+money(d.cashIn-d.cashOut)+'</b></p>');
+ w.document.write('<table border="1" cellspacing="0" cellpadding="6" width="100%"><tr><th>Type</th><th>Account</th><th>Amount</th><th>By</th></tr>');
+ d.rows.forEach(t=>{w.document.write('<tr><td>'+t.type+'</td><td>'+t.acc+'</td><td>'+money(t.amount)+'</td><td>'+(t.by||'')+'</td></tr>');});
+ w.document.write('</table></body></html>');w.document.close();w.print();
+}
+function saveSettings(){
+ if(!isManager())return alert('Only Manager can change settings');
+ if(el('setName').value.trim())db.settings.name=el('setName').value.trim();
+ if(el('setPin').value.trim())db.settings.pin=el('setPin').value.trim();
+ db.settings.savRate=Number(el('setRate').value||0);
+ db.settings.wFee=Number(el('setWFee').value||0);
+ db.settings.smsFee=Number(el('setSmsFee').value||0);
+ db.settings.maint=Number(el('setMaint').value||0);
+ db.settings.penalty=Number(el('setPenalty').value||0);
+ db.settings.color=el('setColor').value;
+ logAudit('Changed settings');
+ let file=el('setLogo').files[0];
+ if(file){
+  let reader=new FileReader();
+  reader.onload=function(){db.settings.logo=reader.result;saveData();alert('Settings and logo saved');};
+  reader.readAsDataURL(file);
+ }else{saveData();alert('Settings saved');}
+}
+function addStaff(){
+ if(!isManager())return alert('Only Manager can add staff');
+ if(!el('staffName').value.trim()||!el('staffPin').value.trim())return alert('Enter staff name and PIN');
+ db.staff.push({name:el('staffName').value,pin:el('staffPin').value,role:el('staffRole').value});
+ logAudit('Added staff '+el('staffName').value);saveData();alert('Staff added');
+}
+function restoreData(){
+ if(!isManager())return alert('Only Manager can restore backup');
+ let file=el('restoreFile').files[0];
+ if(!file)return alert('Choose backup file first');
+ let reader=new FileReader();
+ reader.onload=function(){
+  try{
+   db=JSON.parse(reader.result);
+   db.loans=db.loans||[];db.fds=db.fds||[];db.susus=db.susus||[];db.staff=db.staff||[];db.shares=db.shares||[];db.expenses=db.expenses||[];db.gloans=db.gloans||[];db.cheques=db.cheques||[];db.loanReq=db.loanReq||[];db.cards=db.cards||[];db.vault=db.vault||{};db.agents=db.agents||[];db.audit=db.audit||[];db.payroll=db.payroll||[];db.standing=db.standing||[];db.bills=db.bills||[];db.forex=db.forex||[];db.insurance=db.insurance||[];
+   logAudit('Restored backup');saveData();alert('Backup restored successfully');
+  }catch(e){alert('This backup file is not correct');}
+ };
+ reader.readAsText(file);
+}
+function autoRun(){
+ let today=new Date(),msgs=[],monthKey=today.getFullYear()+'-'+today.getMonth();
+ if(db.lastInterest&&db.lastInterest!==monthKey){
+  db.customers.forEach(c=>{
+   if(c.type==='Savings'&&c.balance>0){
+    let interest=c.balance*db.settings.savRate/100/12;
+    c.balance+=interest;addTx('Savings Interest',c.acc,interest);
+   }
+  });msgs.push('Monthly savings interest added');
+ }
+ db.lastInterest=monthKey;
+ db.standing.forEach(s=>{
+  if(s.status==='Active'&&today.getDate()>=s.day&&s.last!==monthKey){
+   let f=findAcc(s.from),t=findAcc(s.to);
+   if(f&&t&&available(f)>=s.amount){
+    f.balance-=s.amount;t.balance+=s.amount;s.last=monthKey;
+    addTx('Standing Order Out',f.acc,s.amount);addTx('Standing Order In',t.acc,s.amount);
+    msgs.push('Standing order: '+f.name+' to '+t.name+' '+money(s.amount));
+   }else msgs.push('Standing order failed, low balance: '+s.fromName);
+  }
+ });
+ db.loans.forEach(l=>{
+  if(l.status==='Active'&&new Date(l.due)<=today){
+   let c=findAcc(l.acc),amt=Math.min(l.monthly,l.remaining);
+   if(c&&available(c)>=amt){
+    c.balance-=amt;l.remaining-=amt;
+    let d=new Date(l.due);d.setMonth(d.getMonth()+1);l.due=d.toISOString();
+    if(l.remaining<=0.01){l.remaining=0;l.status='Closed';}
+    addTx('Auto Loan Repayment',l.acc,amt);msgs.push('Auto loan repayment: '+l.name);
+   }else{
+    if(l.penalizedFor!==l.due&&db.settings.penalty>0){
+     let pen=l.monthly*db.settings.penalty/100;
+     l.remaining+=pen;l.penalizedFor=l.due;
+     addTx('Loan Penalty',l.acc,pen);msgs.push('Loan penalty '+money(pen)+': '+l.name);
+    }else msgs.push('OVERDUE loan: '+l.name);
+   }
+  }
+ });
+ db.fds.forEach(f=>{
+  if(f.status==='Active'&&new Date(f.maturity)<=today){
+   let c=findAcc(f.acc);
+   if(f.roll){
+    f.amount+=f.interest;f.interest=f.amount*f.rate/100*f.months/12;
+    let d=new Date(f.maturity);d.setMonth(d.getMonth()+f.months);f.maturity=d.toISOString();
+    msgs.push('Fixed deposit rollover: '+f.name);
+   }else{
+    c.balance+=f.amount+f.interest;f.status='Matured';
+    addTx('Fixed Deposit Maturity',f.acc,f.amount+f.interest);msgs.push('Fixed deposit paid: '+f.name);
+   }
+  }
+ });
+ saveData();if(msgs.length)alert(msgs.join(' | '));
+}
+function backupData(){
+ let blob=new Blob([JSON.stringify(db)],{type:'text/plain'});
+ let a=document.createElement('a');a.href=URL.createObjectURL(blob);
+ a.download='MyBank-Backup.txt';a.click();
+}
+function isCashIn(t){return ['Deposit','Susu Collection','Loan Repayment','Shares Bought','Charges','Maintenance Fee'].includes(t.type)||t.type.startsWith('MoMo Deposit')||t.type.startsWith('Agent Collection');}
+function isCashOut(t){return ['Withdrawal','Loan Given','Shares Sold','Dividend'].includes(t.type)||t.type.startsWith('MoMo Withdrawal')||t.type.startsWith('Bill Payment')||t.type.startsWith('Insurance Premium');}
+function renderReports(){
+ let months={},years={};
+ db.tx.forEach(t=>{
+  let d=new Date(t.day);if(isNaN(d))return;
+  let mk=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+  let yk=String(d.getFullYear());
+  months[mk]=months[mk]||{inn:0,out:0};years[yk]=years[yk]||{inn:0,out:0};
+  if(isCashIn(t)){months[mk].inn+=t.amount;years[yk].inn+=t.amount;}
+  if(isCashOut(t)){months[mk].out+=t.amount;years[yk].out+=t.amount;}
+ });
+ let keys=Object.keys(months).sort();
+ let max=Math.max(1,...keys.map(k=>months[k].inn));
+ el('monthlyChart').innerHTML=keys.length?keys.map(k=>'<p><b>'+k+'</b> Cash In '+money(months[k].inn)+' | Cash Out '+money(months[k].out)+'</p><div class="bar" style="width:'+Math.max(8,months[k].inn/max*100)+'%">'+money(months[k].inn)+'</div>').join(''):'No transactions yet';
+ el('yearlyTable').innerHTML='<table><tr><th>Year</th><th>Cash In</th><th>Cash Out</th><th>Net</th></tr>'+Object.keys(years).sort().map(y=>'<tr><td>'+y+'</td><td>'+money(years[y].inn)+'</td><td>'+money(years[y].out)+'</td><td>'+money(years[y].inn-years[y].out)+'</td></tr>').join('')+'</table>';
+}
+function renderLedger(){
+ let debit=0,credit=0;
+ let rows=db.tx.map(t=>{
+  let isIn=isCashIn(t);
+  if(isIn)credit+=t.amount;else debit+=t.amount;
+  return '<tr><td>'+t.date+'</td><td>'+t.type+'</td><td>'+t.acc+'</td><td>'+(isIn?'':money(t.amount))+'</td><td>'+(isIn?money(t.amount):'')+'</td></tr>';
+ }).join('');
+ el('ledgerBox').innerHTML='<h3>Ledger Summary</h3>Total Debit: <b>'+money(debit)+'</b><br>Total Credit: <b>'+money(credit)+'</b><br>Balance: <b>'+money(credit-debit)+'</b><br>Customer Deposits Liability: <b>'+money(db.customers.reduce((s,c)=>s+c.balance,0))+'</b><br>Loans Asset: <b>'+money(db.loans.filter(l=>l.status==='Active').reduce((s,l)=>s+l.remaining,0))+'</b>';
+ el('ledgerTable').innerHTML='<table><tr><th>Date</th><th>Account / Type</th><th>Ref</th><th>Debit</th><th>Credit</th></tr>'+rows+'</table>';
+}
+function renderAll(){
+ el('bankTitle').textContent=db.settings.name;el('bankSide').textContent=db.settings.name;
+ if(db.settings.logo){el('bankLogo').src=db.settings.logo;el('bankLogo').style.display='inline-block';}
+ if(db.settings.dark)document.body.classList.add('dark');else document.body.classList.remove('dark');
+ if(db.settings.color){el('setColor').value=db.settings.color;el('side').style.background=db.settings.color;}
+ el('who').textContent=currentUser.name+' ('+currentUser.role+')';
+ el('setName').value=db.settings.name;el('setRate').value=db.settings.savRate;
+ el('setWFee').value=db.settings.wFee;el('setSmsFee').value=db.settings.smsFee;el('setMaint').value=db.settings.maint;el('setPenalty').value=db.settings.penalty;
+ let h=db.customers.map(c=>'<option value="'+c.acc+'">'+c.name+' - '+c.acc+' ('+money(c.balance)+')</option>').join('');
+ ['tAccount','fAccount','toAccount','lAccount','fdAccount','suAccount','stAccount','shAccount','gAccount','chAccount','cardAccount','mmAccount','agAccount','soFrom','soTo','billAccount','fxAccount','insAccount'].forEach(id=>el(id).innerHTML=h);
+ el('agSelect').innerHTML=db.agents.map(a=>'<option value="'+a.id+'">'+a.name+' ('+a.rate+'%)</option>').join('');
+ let d=dailyTotals();
+ el('sCust').textContent=db.customers.length;
+ el('sBal').textContent=money(db.customers.reduce((s,c)=>s+c.balance,0));
+ el('sIn').textContent=money(d.cashIn);el('sOut').textContent=money(d.cashOut);
+ el('dailyReport').innerHTML='Transactions today: <b>'+d.rows.length+'</b><br>Cash In: <b>'+money(d.cashIn)+'</b><br>Cash Out: <b>'+money(d.cashOut)+'</b><br>Net Cash: <b>'+money(d.cashIn-d.cashOut)+'</b>';
+ let branches={};
+ db.customers.forEach(c=>{let b=c.branch||'Main Branch';branches[b]=branches[b]||{count:0,bal:0};branches[b].count++;branches[b].bal+=c.balance;});
+ el('branchBox').innerHTML=Object.keys(branches).length?Object.keys(branches).map(b=>'<b>'+b+'</b>: '+branches[b].count+' customers, '+money(branches[b].bal)).join('<br>'):'No branches yet';
+ let today=new Date();
+ let birthdays=db.customers.filter(c=>c.dob&&Number(c.dob.slice(5,7))===today.getMonth()+1&&Number(c.dob.slice(8,10))===today.getDate());
+ let dormant=db.customers.filter(c=>c.last&&(today-new Date(c.last))>90*24*60*60*1000);
+ el('alerts').innerHTML='<b>Alerts</b><br>Birthdays today: <b>'+(birthdays.length?birthdays.map(c=>c.name).join(', '):'None')+'</b><br>Dormant accounts (90+ days): <b>'+dormant.length+(dormant.length?' - '+dormant.map(c=>c.name).join(', '):'')+'</b><br>Customers in overdraft: <b>'+db.customers.filter(c=>c.balance<0).length+'</b><br>Standing orders active: <b>'+db.standing.filter(s=>s.status==='Active').length+'</b><br>Insurance policies: <b>'+db.insurance.length+'</b><br>Loan requests waiting: <b>'+db.loanReq.length+'</b><br>Active loans: '+db.loans.filter(l=>l.status==='Active').length+'<br>Overdue loans: '+db.loans.filter(l=>l.status==='Active'&&new Date(l.due)<new Date()).length+'<br>Total shares value: '+money(db.shares.reduce((s,x)=>s+x.total,0))+'<br>Total expenses: '+money(db.expenses.reduce((s,x)=>s+x.amount,0));
+ let top=[...db.customers].sort((a,b)=>b.balance-a.balance).slice(0,5);
+ el('topCust').innerHTML=top.length?top.map((c,i)=>(i+1)+'. <b>'+c.name+'</b> '+c.acc+' - '+money(c.balance)).join('<br>'):'No customers yet';
+ el('custTable').innerHTML='<table><tr><th>Name</th><th>Account</th><th>Branch</th><th>Phone</th><th>Balance / Overdraft</th><th>Score</th><th></th></tr>'+db.customers.map(c=>'<tr><td>'+(c.photo?'<img src="'+c.photo+'" width="42" height="42" style="border-radius:50%;vertical-align:middle"> ':'')+c.name+'<br>'+c.type+'</td><td>'+c.acc+'</td><td>'+(c.branch||'Main Branch')+'</td><td>'+c.phone+'<br>Kin: '+(c.kin||'')+'</td><td>'+money(c.balance)+'<br>OD: '+money(c.overdraft||0)+'</td><td>'+creditScore(c)+'/100</td><td><button class="small" onclick="showScore(\''+c.acc+'\')">SCORE</button><button class="small" onclick="printIdCard(\''+c.acc+'\')">ID + QR</button><button class="small" onclick="editCust(\''+c.acc+'\')">EDIT</button><button class="small" onclick="deleteCust(\''+c.acc+'\')">DELETE</button></td></tr>').join('')+'</table>';
+ el('standingTable').innerHTML='<table><tr><th>From</th><th>To</th><th>Amount</th><th>Day</th><th>Status</th><th></th></tr>'+db.standing.map(s=>'<tr><td>'+s.fromName+'</td><td>'+s.toName+'</td><td>'+money(s.amount)+'</td><td>'+s.day+'</td><td>'+s.status+'</td><td><button class="small" onclick="toggleStanding(\''+s.id+'\')">'+(s.status==='Active'?'STOP':'START')+'</button></td></tr>').join('')+'</table>';
+ el('billTable').innerHTML='<table><tr><th>Date</th><th>Customer</th><th>Bill</th><th>Number</th><th>Amount</th></tr>'+db.bills.map(b=>'<tr><td>'+b.date+'</td><td>'+b.name+'</td><td>'+b.type+'</td><td>'+b.number+'</td><td>'+money(b.amount)+'</td></tr>').join('')+'</table>';
+ el('forexTable').innerHTML='<table><tr><th>Date</th><th>Customer</th><th>Type</th><th>Foreign</th><th>Rate</th><th>GHS</th></tr>'+db.forex.map(f=>'<tr><td>'+f.date+'</td><td>'+f.name+'</td><td>'+f.type+'</td><td>'+f.amount+' '+f.currency+'</td><td>'+f.rate+'</td><td>'+money(f.ghs)+'</td></tr>').join('')+'</table>';
+ el('insuranceTable').innerHTML='<table><tr><th>Customer</th><th>Type</th><th>Cover</th><th>Premium</th><th>Expiry</th><th>Status</th></tr>'+db.insurance.map(p=>'<tr><td>'+p.name+'</td><td>'+p.type+'</td><td>'+money(p.cover)+'</td><td>'+money(p.premium)+'</td><td>'+new Date(p.expiry).toDateString()+'</td><td>'+p.status+'</td></tr>').join('')+'</table>';
+ let arrears=db.loans.filter(l=>l.status==='Active'&&new Date(l.due)<today);
+ let gArrears=db.gloans.filter(l=>l.status==='Active'&&new Date(l.due)<today);
+ el('arrearsTable').innerHTML=(arrears.length||gArrears.length)?'<table><tr><th>Customer/Group</th><th>Monthly</th><th>Remaining</th><th>Due Date</th><th>Days Late</th></tr>'+
+ arrears.map(l=>'<tr><td>'+l.name+'</td><td>'+money(l.monthly)+'</td><td>'+money(l.remaining)+'</td><td>'+new Date(l.due).toDateString()+'</td><td>'+Math.floor((today-new Date(l.due))/86400000)+'</td></tr>').join('')+
+ gArrears.map(l=>'<tr><td>'+l.group+' (Group)</td><td>'+money(l.monthly)+'</td><td>'+money(l.remaining)+'</td><td>'+new Date(l.due).toDateString()+'</td><td>'+Math.floor((today-new Date(l.due))/86400000)+'</td></tr>').join('')+'</table>':'No overdue loans. Good!';
+ el('loanReqTable').innerHTML=db.loanReq.length?'<table><tr><th>Customer</th><th>Amount</th><th>Method</th><th>Months</th><th>Requested By</th><th></th></tr>'+db.loanReq.map(r=>'<tr><td>'+r.name+'</td><td>'+money(r.amount)+'</td><td>'+(r.method||'Flat')+'</td><td>'+r.months+'</td><td>'+r.by+'</td><td><button class="small" onclick="approveLoanReq(\''+r.id+'\')">APPROVE</button><button class="small" onclick="rejectLoanReq(\''+r.id+'\')">REJECT</button></td></tr>').join('')+'</table>':'No loan requests';
+ el('loanTable').innerHTML='<table><tr><th>Customer</th><th>Loan</th><th>Method</th><th>Monthly</th><th>Remaining</th><th>Status</th><th></th></tr>'+db.loans.map(l=>'<tr><td>'+l.name+'</td><td>'+money(l.amount)+'</td><td>'+(l.method||'Flat Interest')+'</td><td>'+money(l.monthly)+'</td><td>'+money(l.remaining)+'</td><td>'+l.status+'</td><td>'+(l.status==='Active'?'<button class="small" onclick="repayLoan(\''+l.id+'\')">REPAY</button>':'')+'<button class="small" onclick="printSchedule(\''+l.id+'\')">SCHEDULE</button><button class="small" onclick="viewDoc(\''+l.id+'\')">DOCUMENT</button></td></tr>').join('')+'</table>';
+ el('fdTable').innerHTML='<table><tr><th>Customer</th><th>Amount</th><th>Interest</th><th>Maturity</th><th>Status</th></tr>'+db.fds.map(f=>'<tr><td>'+f.name+'</td><td>'+money(f.amount)+'</td><td>'+money(f.interest)+'</td><td>'+new Date(f.maturity).toDateString()+'</td><td>'+f.status+'</td></tr>').join('')+'</table>';
+ el('sharesTable').innerHTML='<table><tr><th>Customer</th><th>Shares</th><th>Value</th><th></th></tr>'+db.shares.map(s=>'<tr><td>'+s.name+'</td><td>'+s.qty+'</td><td>'+money(s.total)+'</td><td><button class="small" onclick="printCertificate(\''+s.acc+'\')">CERTIFICATE</button><button class="small" onclick="sellShares(\''+s.acc+'\')">SELL ALL</button></td></tr>').join('')+'</table>';
+ el('gloanTable').innerHTML='<table><tr><th>Group</th><th>Leader</th><th>Members</th><th>Loan</th><th>Monthly</th><th>Remaining</th><th>Status</th><th></th></tr>'+db.gloans.map(l=>'<tr><td>'+l.group+'</td><td>'+l.leader+'</td><td>'+l.members+'</td><td>'+money(l.amount)+'</td><td>'+money(l.monthly)+'</td><td>'+money(l.remaining)+'</td><td>'+l.status+'</td><td>'+(l.status==='Active'?'<button class="small" onclick="repayGroupLoan(\''+l.id+'\')">REPAY</button>':'')+'</td></tr>').join('')+'</table>';
+ el('chequeTable').innerHTML='<table><tr><th>Cheque No</th><th>Customer</th><th>Status</th><th>Payee</th><th>Amount</th></tr>'+db.cheques.slice(-50).map(ch=>'<tr><td>'+String(ch.number).padStart(6,'0')+'</td><td>'+ch.name+'</td><td>'+ch.status+'</td><td>'+ch.payee+'</td><td>'+(ch.amount?money(ch.amount):'')+'</td></tr>').join('')+'</table>';
+ el('cardTable').innerHTML='<table><tr><th>Customer</th><th>Card Number</th><th>Expiry</th><th>Status</th><th></th></tr>'+db.cards.map(card=>'<tr><td>'+card.name+'</td><td>'+card.number.replace(/(.{4})/g,'$1 ')+'</td><td>'+new Date(card.expiry).toLocaleDateString()+'</td><td>'+card.status+'</td><td><button class="small" onclick="toggleCard(\''+card.number+'\')">'+(card.status==='Active'?'BLOCK':'UNBLOCK')+'</button></td></tr>').join('')+'</table>';
+ let vOpen=db.vault[new Date().toDateString()]?db.vault[new Date().toDateString()].open:0;
+ el('vaultBox').innerHTML='<h3>Today</h3>Opening Cash: <b>'+money(vOpen)+'</b><br>Cash In: <b>'+money(d.cashIn)+'</b><br>Cash Out: <b>'+money(d.cashOut)+'</b><br>Expected in Drawer: <b>'+money(vOpen+d.cashIn-d.cashOut)+'</b>';
+ el('susuTable').innerHTML='<table><tr><th>Customer</th><th>Daily</th><th>Days</th><th>Total</th><th></th></tr>'+db.susus.map(s=>'<tr><td>'+s.name+'</td><td>'+money(s.daily)+'</td><td>'+s.days+'</td><td>'+money(s.total)+'</td><td><button class="small" onclick="collectSusu(\''+s.id+'\')">COLLECT TODAY</button></td></tr>').join('')+'</table>';
+ el('agentTable').innerHTML='<table><tr><th>Agent</th><th>Phone</th><th>Rate</th><th>Collected</th><th>Commission Earned</th></tr>'+db.agents.map(a=>'<tr><td>'+a.name+'</td><td>'+a.phone+'</td><td>'+a.rate+'%</td><td>'+money(a.collected)+'</td><td>'+money(a.commission)+'</td></tr>').join('')+'</table>';
+ let totalExp=db.expenses.reduce((s,x)=>s+x.amount,0);
+ let totalIn=db.tx.filter(isCashIn).reduce((s,t)=>s+t.amount,0);
+ let totalOut=db.tx.filter(isCashOut).reduce((s,t)=>s+t.amount,0);
+ el('profitBox').innerHTML='<h3>Profit Report (All Time)</h3>Cash In: <b>'+money(totalIn)+'</b><br>Cash Out: <b>'+money(totalOut)+'</b><br>Total Expenses: <b>'+money(totalExp)+'</b><br>Net: <b>'+money(totalIn-totalOut-totalExp)+'</b>';
+ el('expTable').innerHTML='<table><tr><th>Date</th><th>Expense</th><th>Amount</th><th>By</th><th></th></tr>'+db.expenses.map((x,i)=>'<tr><td>'+x.date+'</td><td>'+x.desc+'</td><td>'+money(x.amount)+'</td><td>'+x.by+'</td><td><button class="small" onclick="deleteExpense('+i+')">DELETE</button></td></tr>').join('')+'</table>';
+ el('payrollTable').innerHTML='<table><tr><th>Date</th><th>Staff</th><th>Month</th><th>Salary</th><th>SSNIT</th><th>PAYE</th><th>Net Pay</th></tr>'+db.payroll.map(p=>'<tr><td>'+p.date+'</td><td>'+p.name+'</td><td>'+p.month+'</td><td>'+money(p.salary)+'</td><td>'+money(p.ssnit||0)+'</td><td>'+money(p.paye||0)+'</td><td>'+money(p.net)+'</td></tr>').join('')+'</table>';
+ el('auditTable').innerHTML='<table><tr><th>Date</th><th>By</th><th>Action</th></tr>'+db.audit.map(a=>'<tr><td>'+a.date+'</td><td>'+a.by+'</td><td>'+a.action+'</td></tr>').join('')+'</table>';
+ renderReports();renderLedger();
+ el('staffTable').innerHTML='<table><tr><th>Name</th><th>Role</th></tr>'+db.staff.map(s=>'<tr><td>'+s.name+'</td><td>'+s.role+'</td></tr>').join('')+'</table>';
+ el('histTable').innerHTML='<table><tr><th>Date</th><th>Type</th><th>Account</th><th>Amount</th><th>By</th></tr>'+db.tx.map(t=>'<tr><td>'+t.date+'</td><td>'+t.type+'</td><td>'+t.acc+'</td><td>'+money(t.amount)+'</td><td>'+(t.by||'')+'</td></tr>').join('')+'</table>';
+}
+</script>
+</body>
+</html>
