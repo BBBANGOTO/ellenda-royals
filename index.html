@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html><head><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ellenda Royals</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
 body{font-family:Arial;background:#111;color:#fff;margin:0;padding:16px}
 h1{color:gold;text-align:center}input,button{width:100%;padding:13px;margin:6px 0;border-radius:8px;border:0;font-size:16px;box-sizing:border-box}
@@ -19,7 +21,7 @@ button{background:gold;font-weight:bold}.card{background:#222;padding:14px;borde
 <p class="small">First login: ELLENDA / 1234</p>
 </div>
 <div id="appBox" style="display:none">
-<p id="whoText"></p><h3 id="totalText"></h3>
+<p id="whoText"></p><p id="cloudText" class="small">☁ Cloud: connecting...</p><h3 id="totalText"></h3>
 <button class="blue" onclick="dailyReport()">📈 DAILY REPORT BY STAFF</button>
 <button class="blue" onclick="monthlyReport()">📅 MONTHLY REPORT</button>
 <div id="reportBox"></div>
@@ -34,6 +36,10 @@ button{background:gold;font-weight:bold}.card{background:#222;padding:14px;borde
 <label>⬆ IMPORT BACKUP<input type="file" accept=".json" onchange="importData(event)"></label>
 </div>
 <script>
+const firebaseConfig={apiKey:"AIzaSyCwUF-4xCA9heRdOvtstA6-TH_Jn7_pPQA",authDomain:"benelizzy-ee184.firebaseapp.com",projectId:"benelizzy-ee184",storageBucket:"benelizzy-ee184.firebasestorage.app",messagingSenderId:"128292577054",appId:"1:128292577054:web:0ea11613cca1707978f30f"};
+let db=null,cloudRef=null,lastCloud="",cloudTimer=null;
+try{firebase.initializeApp(firebaseConfig);db=firebase.firestore();
+cloudRef=db.collection("ellenda").doc("data")}catch(e){}
 let staff="",data=[];try{data=JSON.parse(localStorage.getItem("ellenda")||"[]")}catch(e){}
 if(!Array.isArray(data))data=[];
 let pins={ELLENDA:"1234"};try{pins=JSON.parse(localStorage.getItem("ellendaPins")||'{"ELLENDA":"1234"}')}catch(e){}
@@ -43,12 +49,29 @@ c.id=c.id||"ERV-"+Math.floor(Math.random()*900000+100000);c.name=String(c.name||
 c.phone=String(c.phone||"");c.bal=Number(c.bal)||0;c.loan=Number(c.loan)||0;c.susu=Number(c.susu)||0;
 if(!Array.isArray(c.history))c.history=[];if(!Array.isArray(c.txns))c.txns=[]})}
 clean();
+function cloudSave(){if(!cloudRef)return;clearTimeout(cloudTimer);
+cloudTimer=setTimeout(function(){let payload=JSON.stringify({data:data,pins:pins});
+if(payload===lastCloud)return;lastCloud=payload;
+cloudRef.set({payload:payload,updated:Date.now()}).then(function(){
+el("cloudText").textContent="☁ Cloud: saved ✅"}).catch(function(e){
+el("cloudText").textContent="☁ Cloud error: "+e.message})},800)}
+function cloudListen(){if(!cloudRef){el("cloudText").textContent="☁ Cloud: not connected";return}
+cloudRef.onSnapshot(function(snap){
+if(!snap.exists){el("cloudText").textContent="☁ Cloud: uploading...";cloudSave();return}
+let payload=snap.data().payload||"";
+if(payload&&payload!==lastCloud){try{let obj=JSON.parse(payload);
+if(Array.isArray(obj.data)&&obj.data.length>=data.length){data=obj.data;clean()}
+if(obj.pins)pins=obj.pins;lastCloud=payload;
+localStorage.setItem("ellenda",JSON.stringify(data));
+localStorage.setItem("ellendaPins",JSON.stringify(pins));showList()}catch(e){}}
+el("cloudText").textContent="☁ Cloud: connected ✅";
+},function(e){el("cloudText").textContent="☁ Cloud error: "+e.message})}
 function saveData(){clean();localStorage.setItem("ellenda",JSON.stringify(data));
-localStorage.setItem("ellendaPins",JSON.stringify(pins));showList()}
+localStorage.setItem("ellendaPins",JSON.stringify(pins));showList();cloudSave()}
 function doLogin(){staff=(el("staffName").value||"ELLENDA").toUpperCase().trim();
 if(pins[staff]!==el("pinCode").value){alert("Wrong staff name or PIN");return}
 el("loginBox").style.display="none";el("appBox").style.display="block";
-el("whoText").textContent="Staff: "+staff;showList()}
+el("whoText").textContent="Staff: "+staff;showList();cloudListen()}
 function changePin(){let p=prompt("New PIN for "+staff);
 if(p&&p.length>=4){pins[staff]=p;saveData();alert("PIN changed")}else alert("PIN must be 4+ numbers")}
 function addStaff(){if(staff!=="ELLENDA")return alert("Only ELLENDA can add staff");
@@ -80,24 +103,18 @@ return "👑 ELLENDA ROYALS RECEIPT\n"+c.id+" - "+c.name+"\n"+last+
 function whatsappReceipt(i){let c=data[i],p=(c.phone||"").replace(/\D/g,"");
 if(p.startsWith("0"))p="233"+p.slice(1);if(!p)return alert("No phone number. Tap EDIT first");
 window.open("https://wa.me/"+p+"?text="+encodeURIComponent(receiptText(c)))}
-function printReceipt(i){el("printArea").innerHTML="<pre style='font-size:18px'>"+
-receiptText(data[i])+"</pre>";window.print()}
+function printReceipt(i){el("printArea").innerHTML="<pre style='font-size:18px'>"+receiptText(data[i])+"</pre>";window.print()}
 function editCust(i){let n=prompt("Customer name",data[i].name);if(n)data[i].name=n;
 let p=prompt("Phone",data[i].phone);if(p!==null)data[i].phone=p;saveData()}
 function deleteCust(i){if(confirm("Delete "+data[i].name+"?")){data.splice(i,1);saveData()}}
 function report(monthly){let now=new Date(),r={},tot={Deposit:0,Withdraw:0,Loan:0,Repay:0};
 data.forEach(c=>c.txns.forEach(t=>{let d=t.time?new Date(t.time):new Date(t.date);
-let ok=monthly?(d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear())
-:t.date===now.toDateString();if(!ok)return;
-r[t.staff]=r[t.staff]||{Deposit:0,Withdraw:0,Loan:0,Repay:0};
+let ok=monthly?(d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()):t.date===now.toDateString();
+if(!ok)return;r[t.staff]=r[t.staff]||{Deposit:0,Withdraw:0,Loan:0,Repay:0};
 r[t.staff][t.type]+=Number(t.amt)||0;tot[t.type]+=Number(t.amt)||0}));
 let h="<div class='card'><b>"+(monthly?"This Month":"Today: "+now.toDateString())+"</b><br>";
-for(let s in r)h+="<br><b>"+s+"</b><br>Deposits GH₵"+r[s].Deposit.toFixed(2)+
-"<br>Withdrawals GH₵"+r[s].Withdraw.toFixed(2)+"<br>Loans GH₵"+r[s].Loan.toFixed(2)+
-"<br>Repaid GH₵"+r[s].Repay.toFixed(2)+"<br>";
-h+="<br><b>ALL STAFF TOTAL</b><br>Deposits GH₵"+tot.Deposit.toFixed(2)+
-"<br>Withdrawals GH₵"+tot.Withdraw.toFixed(2)+"<br>Loans GH₵"+tot.Loan.toFixed(2)+
-"<br>Repaid GH₵"+tot.Repay.toFixed(2)+"</div>";
+for(let s in r)h+="<br><b>"+s+"</b><br>Deposits GH₵"+r[s].Deposit.toFixed(2)+"<br>Withdrawals GH₵"+r[s].Withdraw.toFixed(2)+"<br>Loans GH₵"+r[s].Loan.toFixed(2)+"<br>Repaid GH₵"+r[s].Repay.toFixed(2)+"<br>";
+h+="<br><b>ALL STAFF TOTAL</b><br>Deposits GH₵"+tot.Deposit.toFixed(2)+"<br>Withdrawals GH₵"+tot.Withdraw.toFixed(2)+"<br>Loans GH₵"+tot.Loan.toFixed(2)+"<br>Repaid GH₵"+tot.Repay.toFixed(2)+"</div>";
 el("reportBox").innerHTML=h}
 function dailyReport(){report(false)}
 function monthlyReport(){report(true)}
