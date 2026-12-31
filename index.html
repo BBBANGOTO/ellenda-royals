@@ -3,32 +3,32 @@
 <title>Ellenda Royals</title>
 <style>
 body{font-family:Arial;background:#111;color:#fff;margin:0;padding:16px}
-h1{color:gold;text-align:center}input,button,select{width:100%;padding:13px;margin:6px 0;border-radius:8px;border:0;font-size:16px}
+h1{color:gold;text-align:center}input,button{width:100%;padding:13px;margin:6px 0;border-radius:8px;border:0;font-size:16px;box-sizing:border-box}
 button{background:gold;font-weight:bold}.card{background:#222;padding:14px;border-radius:12px;margin:10px 0}
 .small{color:#ccc;font-size:14px}
 </style></head><body>
 <h1>👑 ELLENDA ROYALS</h1>
-<div id="login">
-<input id="user" placeholder="Staff name e.g. ELLENDA">
-<input id="pin" type="password" placeholder="PIN">
-<button onclick="login()">LOGIN</button>
+<div id="loginBox">
+<input id="staffName" placeholder="Staff name e.g. ELLENDA">
+<input id="pinCode" type="password" placeholder="PIN">
+<button onclick="doLogin()">LOGIN</button>
 </div>
-<div id="app" style="display:none">
-<p id="who"></p><h3 id="total"></h3>
-<input id="name" placeholder="Customer name">
-<input id="phone" placeholder="Phone number">
+<div id="appBox" style="display:none">
+<p id="whoText"></p><h3 id="totalText"></h3>
+<input id="custName" placeholder="Customer name">
+<input id="custPhone" placeholder="Phone number">
 <button onclick="addCustomer()">ADD CUSTOMER</button>
-<input id="search" placeholder="Search customer" oninput="show()">
-<div id="list"></div>
-<button onclick="backup()">BACKUP DATA</button>
+<input id="searchBox" placeholder="Search customer" oninput="showList()">
+<div id="custList"></div>
+<button onclick="backupData()">BACKUP DATA</button>
 </div>
 <script>
 let staff="",data=JSON.parse(localStorage.getItem("ellenda")||"[]");
-function save(){localStorage.setItem("ellenda",JSON.stringify(data));show()}
-function login(){if(pin.value!=="1234"){alert("Wrong PIN");return}staff=user.value||"ELLENDA";loginDiv();show()}
-function loginDiv(){document.getElementById("login").style.display="none";document.getElementById("app").style.display="block";who.textContent="Staff: "+staff}
-function addCustomer(){if(!name.value)return alert("Enter name");data.push({id:"ERV-"+String(data.length+1).padStart(3,"0"),name:name.value,phone:phone.value,bal:0,history:[]});name.value="";phone.value="";save()}
-function transact(i,type){let a=Number(prompt(type+" amount GH₵"));if(!a)return;if(type==="Withdraw")a=-a;data[i].bal+=a;data[i].history.push(new Date().toLocaleString()+" "+type+" GH₵"+Math.abs(a)+" by "+staff);save()}
-function show(){let q=(search.value||"").toLowerCase(),t=0;list.innerHTML="";data.forEach((c,i)=>{t+=c.bal;if(!c.name.toLowerCase().includes(q))return;list.innerHTML+=`<div class="card"><b>${c.id} - ${c.name}</b><br><span class="small">${c.phone}</span><h3>GH₵ ${c.bal.toFixed(2)}</h3><button onclick="transact(${i},'Deposit')">DEPOSIT</button><button onclick="transact(${i},'Withdraw')">WITHDRAW</button><div class="small">${c.history.slice(-3).join("<br>")}</div></div>`});total.textContent="Total: GH₵ "+t.toFixed(2)+" | Customers: "+data.length}
-function backup(){let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:"application/json"}));a.download="ellenda-backup.json";a.click()}
+const el=id=>document.getElementById(id);
+function saveData(){localStorage.setItem("ellenda",JSON.stringify(data));showList()}
+function doLogin(){if(el("pinCode").value!=="1234"){alert("Wrong PIN");return}staff=el("staffName").value||"ELLENDA";el("loginBox").style.display="none";el("appBox").style.display="block";el("whoText").textContent="Staff: "+staff;showList()}
+function addCustomer(){let n=el("custName").value.trim();if(!n)return alert("Enter name");data.push({id:"ERV-"+String(data.length+1).padStart(3,"0"),name:n,phone:el("custPhone").value,bal:0,history:[]});el("custName").value="";el("custPhone").value="";saveData()}
+function transact(i,type){let a=Number(prompt(type+" amount GH₵"));if(!a)return;if(type==="Withdraw")a=-a;data[i].bal+=a;data[i].history.push(new Date().toLocaleString()+" "+type+" GH₵"+Math.abs(a)+" by "+staff);saveData()}
+function showList(){let q=el("searchBox").value.toLowerCase(),t=0;el("custList").innerHTML="";data.forEach((c,i)=>{t+=c.bal;if(!c.name.toLowerCase().includes(q))return;el("custList").innerHTML+=`<div class="card"><b>${c.id} - ${c.name}</b><br><span class="small">${c.phone}</span><h3>GH₵ ${c.bal.toFixed(2)}</h3><button onclick="transact(${i},'Deposit')">DEPOSIT</button><button onclick="transact(${i},'Withdraw')">WITHDRAW</button><div class="small">${c.history.slice(-3).join("<br>")}</div></div>`});el("totalText").textContent="Total: GH₵ "+t.toFixed(2)+" | Customers: "+data.length}
+function backupData(){let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:"application/json"}));a.download="ellenda-backup.json";a.click()}
 </script></body></html>
